@@ -9,6 +9,7 @@ dist-ssr/
 .env
 .env.local
 .env.*.local
+backend/offer_desk/src/main/resources/application.properties
 
 # Log files
 *.log
