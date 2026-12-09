@@ -1,7 +1,6 @@
 package com.offerdesk.offer_desk.auth.security;
 
 import com.offerdesk.offer_desk.admin.AdminUser;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import lombok.Getter;
@@ -27,12 +26,12 @@ public class AdminUserDetails implements UserDetails {
 
     @Override
     public String getPassword() {
-        return adminUser.getPasswordHash();
+        return adminUser.getPassword();
     }
 
     @Override
     public String getUsername() {
-        return adminUser.getEmail();
+        return adminUser.getUsername();
     }
 
     @Override
@@ -42,8 +41,7 @@ public class AdminUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        Instant lockedUntil = adminUser.getLockedUntil();
-        return lockedUntil == null || !lockedUntil.isAfter(Instant.now());
+        return true;
     }
 
     @Override
@@ -53,6 +51,6 @@ public class AdminUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return adminUser.isEnabled();
+        return true;
     }
 }

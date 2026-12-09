@@ -1,18 +1,22 @@
 # Offer Desk
 
-Offer Desk is a portal for managing offers. It currently contains a React frontend shell and a
-Spring Boot backend that implements the first feature: secure admin authentication.
+Offer Desk is a college placement-drive portal. The Spring Boot backend provides admin
+authentication, company-drive management, student applications, applicant curation, and finalized
+results. The React frontend remains a starter shell; this implementation is backend-only.
 
 ## Implemented Features
 
-- Admin login with email and password
-- JWT bearer-token authentication
+- Placement officer login with username and password
+- Stateless JWT access tokens and rotating, revocable refresh tokens
 - BCrypt password hashing (strength 12)
-- Account lockout after 5 failed attempts for 15 minutes
-- Generic authentication errors that do not reveal whether an email exists
-- Protected admin profile endpoint and stateless logout
+- Generic authentication errors that do not reveal whether a username exists
+- Protected admin profile endpoint and refresh-token logout
 - Development admin account created automatically when the database is empty
-- Integration tests for login, lockout, validation, JWT handling, and protected routes
+- Public company-drive listing and details
+- Public student applications with department, CGPA, and duplicate checks
+- Admin-only applicant review and removal before finalization
+- Public finalized applicant names and departments after officer approval
+- Integration tests for login, refresh rotation, eligibility, applicant curation, and publication
 
 ## Technology Stack
 
@@ -49,9 +53,10 @@ Offer Desk/
 │   └── offer_desk/
 │       ├── src/main/java/com/offerdesk/offer_desk/
 │       │   ├── admin/          # Admin entity, role, repository, account service
-│       │   ├── auth/           # Login API, DTOs, JWT security, auth service
-│       │   ├── common/         # Global API exception handling
-│       │   ├── config/         # Security configuration and dev admin seed
+│       │   ├── auth/           # Login/refresh API, JWT security, refresh-token storage
+│       │   ├── common/         # API errors and global exception handling
+│       │   ├── config/         # Security configuration and development admin seed
+│       │   ├── drive/          # Company drive and student application APIs/services
 │       │   └── OfferDeskApplication.java
 │       ├── src/main/resources/application.properties
 │       ├── src/test/           # Integration and JWT tests, H2 test profile
@@ -101,6 +106,28 @@ Prerequisites:
 
 The backend reads the MySQL password from the `DB_PASSWORD` environment variable. The database
 itself is created on first start because the JDBC URL includes `createDatabaseIfNotExist=true`.
+The local `application.properties` file is ignored by Git. For a fresh checkout, copy
+`backend/offer_desk/src/main/resources/application.properties.example` to
+`backend/offer_desk/src/main/resources/application.properties` before starting the backend.
+
+If upgrading a database created by the previous email-based admin model, run this once before
+starting the updated application. It preserves the old email as the new username and the BCrypt
+hash as the password value, while removing the obsolete lockout/profile columns:
+
+```sql
+ALTER TABLE admin_users
+    DROP INDEX uk_admin_users_email,
+    CHANGE COLUMN email username VARCHAR(150) NOT NULL,
+    CHANGE COLUMN password_hash password VARCHAR(100) NOT NULL,
+    DROP COLUMN full_name,
+    DROP COLUMN enabled,
+    DROP COLUMN failed_login_attempts,
+    DROP COLUMN locked_until,
+    DROP COLUMN last_login_at,
+    DROP COLUMN created_at,
+    DROP COLUMN updated_at,
+    ADD CONSTRAINT uk_admin_users_username UNIQUE (username);
+```
 
 PowerShell:
 
@@ -128,17 +155,64 @@ The API starts at `http://localhost:8080`.
 | `DB_PASSWORD` | none (required) | MySQL password |
 | `JWT_SECRET` | development secret | JWT signing secret; must be at least 32 characters |
 | `JWT_EXPIRATION_MINUTES` | `60` | Access-token lifetime |
-| `MAX_FAILED_LOGIN_ATTEMPTS` | `5` | Failed logins before lockout |
-| `ACCOUNT_LOCK_DURATION_MINUTES` | `15` | Lockout duration |
+| `REFRESH_TOKEN_DAYS` | `7` | Refresh-token lifetime |
 | `ADMIN_SEED_ENABLED` | `true` | Create the default admin when the table is empty |
-| `ADMIN_EMAIL` | `admin@offerdesk.local` | Seeded admin email |
+| `ADMIN_USERNAME` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `Admin@12345` | Seeded admin password |
-| `ADMIN_FULL_NAME` | `Offer Desk Admin` | Seeded admin display name |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed frontend origins |
 
 > The seed account is for local development only. Change its password and set a strong
 > `JWT_SECRET` before any shared or production deployment. The default JWT secret is not safe
 > outside local development.
+
+## Complete Feature Plan
+
+1. **Placement officer access:** Store only admin ID, username, BCrypt password, and role; sign in
+   using username/password; issue JWT access tokens and rotating refresh tokens; revoke refresh
+   tokens at logout.
+2. **Publish a drive:** Admin creates a company drive with company and role details, location,
+   compensation, deadline, minimum CGPA, eligible departments, and additional criteria.
+3. **Student discovery/application:** Public users browse drives and details, then submit name,
+   college email, student ID, department, and CGPA. The API validates deadline and structured
+   eligibility and prevents a student from applying twice to the same drive.
+4. **Applicant curation:** Admin retrieves all applicant records by company-drive ID and can remove
+   ineligible/unselected applicants while the list is still open.
+5. **Finalize and publish:** Admin finalizes a drive's remaining applicants. Finalization closes
+   applications and applicant deletion; the public finalized-list endpoint becomes available.
+   Public results include only student name and department, not contact details, student ID, or
+   CGPA.
+
+### Backend entities
+
+- `AdminUser`: exactly ID, username, BCrypt password, and role.
+- `RefreshToken`: SHA-256 hash, expiry, and revocation state tied to an admin; refresh tokens are
+  returned in the JSON auth response and sent in the JSON refresh/logout request body.
+- `CompanyDrive`: company/role information, eligibility data, application deadline, and finalization
+  state.
+- `DriveApplication`: one student's application to one drive; unique per drive/email, with a service
+  check for repeated student IDs as well.
+
+### API overview
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `POST` | `/api/auth/login` | Public | Verify placement officer credentials; return access and refresh tokens |
+| `POST` | `/api/auth/refresh` | Public | Rotate the submitted refresh token |
+| `POST` | `/api/auth/logout` | Public | Revoke the submitted refresh token |
+| `GET` | `/api/auth/me` | Admin | Return current admin profile |
+| `GET` | `/api/companies` | Public | List current company drives |
+| `GET` | `/api/companies/{companyId}` | Public | Read company and eligibility details |
+| `POST` | `/api/companies/{companyId}/applications` | Public | Submit a student's application |
+| `GET` | `/api/companies/{companyId}/finalized-applicants` | Public, finalized drives only | Read approved public results |
+| `GET` | `/api/admin/companies` | Admin | List drives and applicant counts |
+| `POST` | `/api/admin/companies` | Admin | Create a company drive |
+| `GET` | `/api/admin/companies/{companyId}/applications` | Admin | Read full applicant records for one drive |
+| `DELETE` | `/api/admin/companies/{companyId}/applications/{applicationId}` | Admin | Remove an applicant before finalization |
+| `POST` | `/api/admin/companies/{companyId}/finalize` | Admin | Close applications and publish the remaining applicants |
+
+Admin requests use `Authorization: Bearer <accessToken>`. Validation failures return
+`application/problem+json`; duplicate applications and invalid state transitions return `409`,
+ineligible applications return `422`, and missing drives/applications return `404`.
 
 ## Admin Authentication API
 
@@ -149,7 +223,7 @@ POST /api/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@offerdesk.local",
+  "username": "admin",
   "password": "Admin@12345"
 }
 ```
@@ -159,17 +233,20 @@ Successful response (`200 OK`):
 ```json
 {
   "accessToken": "eyJ...",
+  "refreshToken": "opaque-refresh-token",
   "tokenType": "Bearer",
   "expiresIn": 3600,
   "admin": {
     "id": 1,
-    "email": "admin@offerdesk.local",
-    "fullName": "Offer Desk Admin",
-    "role": "ADMIN",
-    "lastLoginAt": "2026-12-09T10:15:30Z"
+    "username": "admin",
+    "role": "ADMIN"
   }
 }
 ```
+
+The refresh token is opaque and stored only as a SHA-256 hash in the database. Refresh requests
+rotate the token, so a previously used refresh token cannot be reused. No cookies or server-side
+HTTP sessions are used.
 
 ### Current Admin
 
@@ -178,15 +255,18 @@ GET /api/auth/me
 Authorization: Bearer <accessToken>
 ```
 
-### Logout
+### Refresh and logout
 
 ```http
-POST /api/auth/logout
-Authorization: Bearer <accessToken>
+POST /api/auth/refresh
+Content-Type: application/json
+
+{"refreshToken":"opaque-refresh-token"}
 ```
 
-Returns `204 No Content`. JWTs are stateless in this version, so logout is completed by the
-client discarding the token. Server-side token revocation can be added later.
+Returns a new access token and refresh token. Logout uses `POST /api/auth/logout` with the refresh
+token in the JSON body and revokes that token. The current access JWT remains valid until expiry;
+it is not stored server-side.
 
 ### Error Responses
 
@@ -196,7 +276,7 @@ Errors use `application/problem+json`:
 {
   "title": "Unauthorized",
   "status": 401,
-  "detail": "Invalid email or password"
+  "detail": "Invalid username or password"
 }
 ```
 
@@ -253,22 +333,21 @@ npm run preview
 
 The build output is created in `frontend/dist`.
 
-> The React login page and protected admin routes are the next feature. The backend API and CORS
-> configuration are ready for them.
+> The existing React shell is not connected to these endpoints in this backend-only change.
 
 ## Security Notes
 
 - Passwords are stored as BCrypt hashes and are never returned by the API.
-- Login failures use the same response for unknown emails, wrong passwords, disabled accounts,
-  and locked accounts.
-- Five failed attempts lock the account for 15 minutes by default.
-- The API is stateless; CSRF protection is disabled for the bearer-token flow.
-- Only `POST /api/auth/login` and `/error` are public; every other route requires a valid token.
-- CORS is restricted to the configured frontend origins.
+- Login failures use the same response for unknown usernames and wrong passwords.
+- Admin routes require a valid bearer JWT; company browsing, application submission, and finalized
+  public results are intentionally public.
+- Refresh tokens are rotated on use and revoked on logout; only hashes are stored server-side.
+- CORS is restricted to explicitly configured origins and does not allow credentials.
+- Security is stateless; no cookie or server-side session authentication is used.
 - Schema creation currently uses JPA `ddl-auto=update`; move to versioned migrations (Flyway or
   Liquibase) before the schema is shared across environments.
 
-## Next Feature
+## Frontend scope
 
-The next iteration will add the React admin login page, authentication context, protected routes,
-and logout, connecting to these backend endpoints.
+The frontend is unchanged in this backend implementation. It can later consume the public drive
+endpoints and the admin APIs described above.

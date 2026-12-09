@@ -3,8 +3,7 @@ package com.offerdesk.offer_desk.config;
 import com.offerdesk.offer_desk.auth.security.AdminUserDetailsService;
 import com.offerdesk.offer_desk.auth.security.JwtAuthenticationFilter;
 import com.offerdesk.offer_desk.auth.security.JwtService;
-import com.offerdesk.offer_desk.auth.security.RestAccessDeniedHandler;
-import com.offerdesk.offer_desk.auth.security.RestAuthenticationEntryPoint;
+import com.offerdesk.offer_desk.auth.security.RestSecurityHandlers;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,6 +32,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final String allowedOrigins;
+    private final RestSecurityHandlers restSecurityHandlers = new RestSecurityHandlers();
 
     public SecurityConfig(
             JwtService jwtService,
@@ -68,6 +68,14 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.POST, "/api/auth/login")
                                         .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/auth/refresh")
+                                        .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/auth/logout")
+                                        .permitAll()
+                                        .requestMatchers(HttpMethod.GET, "/api/companies/**")
+                                        .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/companies/*/applications")
+                                        .permitAll()
                                         .requestMatchers("/error")
                                         .permitAll()
                                         .anyRequest()
@@ -75,8 +83,8 @@ public class SecurityConfig {
                 .exceptionHandling(
                         exceptionHandling ->
                                 exceptionHandling
-                                        .authenticationEntryPoint(new RestAuthenticationEntryPoint())
-                                        .accessDeniedHandler(new RestAccessDeniedHandler()))
+                                        .authenticationEntryPoint(restSecurityHandlers)
+                                        .accessDeniedHandler(restSecurityHandlers))
                 .addFilterBefore(
                         jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

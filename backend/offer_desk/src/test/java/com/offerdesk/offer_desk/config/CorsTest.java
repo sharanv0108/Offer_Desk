@@ -38,7 +38,8 @@ class CorsTest {
                 .andExpect(
                         header().string(
                                         HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS,
-                                        containsString("POST")));
+                                        containsString("POST")))
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
     }
 
     @Test

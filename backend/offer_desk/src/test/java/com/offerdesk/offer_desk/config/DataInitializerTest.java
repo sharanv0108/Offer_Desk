@@ -36,9 +36,8 @@ class DataInitializerTest {
     void setUp() {
         dataInitializer = new DataInitializer(adminUserRepository, passwordEncoder);
         ReflectionTestUtils.setField(dataInitializer, "seedEnabled", true);
-        ReflectionTestUtils.setField(dataInitializer, "defaultEmail", "Admin@OfferDesk.Local");
+        ReflectionTestUtils.setField(dataInitializer, "defaultUsername", "Admin.Officer");
         ReflectionTestUtils.setField(dataInitializer, "defaultPassword", "Admin@12345");
-        ReflectionTestUtils.setField(dataInitializer, "defaultFullName", "Offer Desk Admin");
     }
 
     @Test
@@ -53,12 +52,10 @@ class DataInitializerTest {
         verify(adminUserRepository).save(captor.capture());
         AdminUser saved = captor.getValue();
 
-        assertThat(saved.getEmail()).isEqualTo("admin@offerdesk.local");
-        assertThat(saved.getFullName()).isEqualTo("Offer Desk Admin");
+        assertThat(saved.getUsername()).isEqualTo("admin.officer");
         assertThat(saved.getRole()).isEqualTo(AdminRole.ADMIN);
-        assertThat(saved.isEnabled()).isTrue();
-        assertThat(saved.getPasswordHash()).isNotEqualTo("Admin@12345");
-        assertThat(passwordEncoder.matches("Admin@12345", saved.getPasswordHash())).isTrue();
+        assertThat(saved.getPassword()).isNotEqualTo("Admin@12345");
+        assertThat(passwordEncoder.matches("Admin@12345", saved.getPassword())).isTrue();
     }
 
     @Test

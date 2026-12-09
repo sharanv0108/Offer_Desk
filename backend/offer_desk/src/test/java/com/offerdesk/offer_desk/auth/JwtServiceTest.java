@@ -14,7 +14,6 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.Date;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +31,7 @@ class JwtServiceTest {
 
         String token = jwtService.generateToken(admin);
 
-        assertThat(jwtService.extractEmail(token)).isEqualTo(admin.getEmail());
+        assertThat(jwtService.extractUsername(token)).isEqualTo(admin.getUsername());
         assertThat(jwtService.isTokenValid(token, new AdminUserDetails(admin))).isTrue();
     }
 
@@ -44,9 +43,9 @@ class JwtServiceTest {
         String token = jwtService.generateToken(admin);
         Claims claims = parse(token);
 
-        assertThat(claims.getSubject()).isEqualTo(admin.getEmail());
+        assertThat(claims.getSubject()).isEqualTo(admin.getUsername());
         assertThat(claims.get("role", String.class)).isEqualTo("ADMIN");
-        assertThat(claims.get("name", String.class)).isEqualTo(admin.getFullName());
+        assertThat(claims.get("name")).isNull();
         assertThat(claims.getIssuer()).isEqualTo(ISSUER);
         assertThat(claims.getIssuedAt()).isNotNull();
         assertThat(claims.getExpiration()).isAfter(new Date());
@@ -60,7 +59,7 @@ class JwtServiceTest {
 
         String token = signer.generateToken(admin);
 
-        assertThatThrownBy(() -> verifier.extractEmail(token)).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> verifier.extractUsername(token)).isInstanceOf(JwtException.class);
     }
 
     @Test
@@ -71,7 +70,7 @@ class JwtServiceTest {
 
         String token = signer.generateToken(admin);
 
-        assertThatThrownBy(() -> verifier.extractEmail(token)).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> verifier.extractUsername(token)).isInstanceOf(JwtException.class);
     }
 
     @Test
@@ -81,7 +80,7 @@ class JwtServiceTest {
 
         String token = jwtService.generateToken(admin);
 
-        assertThatThrownBy(() -> jwtService.extractEmail(token))
+        assertThatThrownBy(() -> jwtService.extractUsername(token))
                 .isInstanceOf(ExpiredJwtException.class);
     }
 
@@ -89,7 +88,7 @@ class JwtServiceTest {
     void tokenIsNotValidForAnotherUser() {
         AdminUser admin = admin();
         AdminUser other =
-                TestData.admin().id(2L).email("other@offerdesk.local").build();
+                TestData.admin().id(2L).username("other.admin").build();
         JwtService jwtService = new JwtService(SECRET, 60, ISSUER);
 
         String token = jwtService.generateToken(admin);
@@ -120,9 +119,8 @@ class JwtServiceTest {
     private AdminUser admin() {
         return TestData.admin()
                 .id(1L)
-                .email("admin@offerdesk.local")
-                .passwordHash("not-used")
-                .lastLoginAt(Instant.now())
+                .username(TestData.USERNAME)
+                .password("not-used")
                 .build();
     }
 }

@@ -44,14 +44,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authorization.substring(BEARER_PREFIX.length()).trim();
 
         try {
-            String email = jwtService.extractEmail(token);
+            String username = jwtService.extractUsername(token);
 
-            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = adminUserDetailsService.loadUserByUsername(email);
+            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = adminUserDetailsService.loadUserByUsername(username);
 
-                if (userDetails.isEnabled()
-                        && userDetails.isAccountNonLocked()
-                        && jwtService.isTokenValid(token, userDetails)) {
+                if (jwtService.isTokenValid(token, userDetails)) {
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(

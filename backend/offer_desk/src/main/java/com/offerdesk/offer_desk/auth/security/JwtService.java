@@ -51,16 +51,15 @@ public class JwtService {
         Instant now = Instant.now();
         return Jwts.builder()
                 .issuer(issuer)
-                .subject(admin.getEmail())
+                .subject(admin.getUsername())
                 .claim("role", admin.getRole().name())
-                .claim("name", admin.getFullName())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expirationMinutes, ChronoUnit.MINUTES)))
                 .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
     }
 
-    public String extractEmail(String token) {
+    public String extractUsername(String token) {
         return parseClaims(token).getSubject();
     }
 

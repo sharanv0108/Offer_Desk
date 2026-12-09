@@ -20,15 +20,14 @@ import org.springframework.test.web.servlet.MockMvc;
         properties = {
             "spring.datasource.url=jdbc:h2:mem:offerdesk_seed;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
             "app.admin.seed-enabled=true",
-            "app.admin.default-email=seed-admin@offerdesk.local",
-            "app.admin.default-password=SeedAdmin@12345",
-            "app.admin.default-full-name=Seeded Admin"
+            "app.admin.default-username=seed-admin",
+            "app.admin.default-password=SeedAdmin@12345"
         })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class DataInitializerSeedIntegrationTest {
 
-    private static final String SEED_EMAIL = "seed-admin@offerdesk.local";
+    private static final String SEED_USERNAME = "seed-admin";
     private static final String SEED_PASSWORD = "SeedAdmin@12345";
 
     @Autowired private AdminUserRepository adminUserRepository;
@@ -39,15 +38,15 @@ class DataInitializerSeedIntegrationTest {
 
     @Test
     void seedsDefaultAdminWhoCanLogIn() throws Exception {
-        AdminUser seeded = adminUserRepository.findByEmailIgnoreCase(SEED_EMAIL).orElseThrow();
+        AdminUser seeded = adminUserRepository.findByUsernameIgnoreCase(SEED_USERNAME).orElseThrow();
 
-        assertThat(seeded.getPasswordHash()).isNotEqualTo(SEED_PASSWORD);
-        assertThat(passwordEncoder.matches(SEED_PASSWORD, seeded.getPasswordHash())).isTrue();
+        assertThat(seeded.getPassword()).isNotEqualTo(SEED_PASSWORD);
+        assertThat(passwordEncoder.matches(SEED_PASSWORD, seeded.getPassword())).isTrue();
 
         mockMvc.perform(
                         post("/api/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(TestData.loginBody(SEED_EMAIL, SEED_PASSWORD)))
+                                .content(TestData.loginBody(SEED_USERNAME, SEED_PASSWORD)))
                 .andExpect(status().isOk());
     }
 }

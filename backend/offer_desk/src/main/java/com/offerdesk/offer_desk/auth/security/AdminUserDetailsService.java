@@ -19,7 +19,7 @@ public class AdminUserDetailsService implements UserDetailsService {
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         AdminUser admin = adminUserRepository
-                .findByEmailIgnoreCase(username)
+                .findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Admin account not found"));
 
         return new AdminUserDetails(admin);

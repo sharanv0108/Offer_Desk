@@ -24,14 +24,11 @@ public class DataInitializer implements ApplicationRunner {
     @Value("${app.admin.seed-enabled:true}")
     private boolean seedEnabled;
 
-    @Value("${app.admin.default-email:admin@offerdesk.local}")
-    private String defaultEmail;
+    @Value("${app.admin.default-username:admin}")
+    private String defaultUsername;
 
     @Value("${app.admin.default-password:Admin@12345}")
     private String defaultPassword;
-
-    @Value("${app.admin.default-full-name:Offer Desk Admin}")
-    private String defaultFullName;
 
     @Override
     @Transactional
@@ -55,16 +52,14 @@ public class DataInitializer implements ApplicationRunner {
 
         AdminUser admin =
                 AdminUser.builder()
-                        .email(defaultEmail.trim().toLowerCase(Locale.ROOT))
-                        .passwordHash(passwordEncoder.encode(defaultPassword))
-                        .fullName(defaultFullName)
+                        .username(defaultUsername.trim().toLowerCase(Locale.ROOT))
+                        .password(passwordEncoder.encode(defaultPassword))
                         .role(AdminRole.ADMIN)
-                        .enabled(true)
                         .build();
 
         adminUserRepository.save(admin);
         log.warn(
                 "Created development admin account '{}'. Change its password before deploying.",
-                admin.getEmail());
+                admin.getUsername());
     }
 }

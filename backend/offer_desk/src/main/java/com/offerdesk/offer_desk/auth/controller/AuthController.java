@@ -1,8 +1,9 @@
 package com.offerdesk.offer_desk.auth.controller;
 
 import com.offerdesk.offer_desk.auth.dto.AdminProfileResponse;
+import com.offerdesk.offer_desk.auth.dto.AuthResponse;
 import com.offerdesk.offer_desk.auth.dto.LoginRequest;
-import com.offerdesk.offer_desk.auth.dto.LoginResponse;
+import com.offerdesk.offer_desk.auth.dto.RefreshTokenRequest;
 import com.offerdesk.offer_desk.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,19 +23,23 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
+    }
+
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return authService.refresh(request.refreshToken());
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
     public AdminProfileResponse me(Authentication authentication) {
         return authService.currentAdmin(authentication.getName());
-    }
-
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
-        // JWTs are stateless: the client removes the token, so there is no server
-        // session to invalidate in this first version.
-        return ResponseEntity.noContent().build();
     }
 }
