@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.offerdesk.offer_desk.admin.AdminRole;
 import com.offerdesk.offer_desk.admin.AdminUser;
-import com.offerdesk.offer_desk.admin.AdminUserRepository;
+import com.offerdesk.offer_desk.repository.AdminUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -2,7 +2,7 @@ package com.offerdesk.offer_desk.config;
 
 import com.offerdesk.offer_desk.admin.AdminRole;
 import com.offerdesk.offer_desk.admin.AdminUser;
-import com.offerdesk.offer_desk.admin.AdminUserRepository;
+import com.offerdesk.offer_desk.repository.AdminUserRepository;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

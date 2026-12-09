@@ -1,9 +1,9 @@
 package com.offerdesk.offer_desk.config;
 
-import com.offerdesk.offer_desk.auth.security.AdminUserDetailsService;
-import com.offerdesk.offer_desk.auth.security.JwtAuthenticationFilter;
-import com.offerdesk.offer_desk.auth.security.JwtService;
-import com.offerdesk.offer_desk.auth.security.RestSecurityHandlers;
+import com.offerdesk.offer_desk.security.AdminUserDetailsService;
+import com.offerdesk.offer_desk.security.JwtAuthenticationFilter;
+import com.offerdesk.offer_desk.security.JwtService;
+import com.offerdesk.offer_desk.security.RestSecurityHandlers;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;

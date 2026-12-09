@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.offerdesk.offer_desk.admin.AdminUser;
-import com.offerdesk.offer_desk.admin.AdminUserRepository;
+import com.offerdesk.offer_desk.repository.AdminUserRepository;
 import com.offerdesk.offer_desk.support.TestData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
