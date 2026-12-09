@@ -1,17 +1,14 @@
 import { Route, Routes } from 'react-router-dom'
 import Home from '../pages/Home.jsx'
+import Login from '../pages/Login.jsx'
 import NotFound from '../pages/NotFound.jsx'
 
-// All application routes are declared in one place.
-function AppRoutes() {
+export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-
-      {/* The wildcard route catches every unknown URL. */}
+      <Route path="/login" element={<Login />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }
-
-export default AppRoutes

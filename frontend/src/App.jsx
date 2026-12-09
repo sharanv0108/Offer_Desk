@@ -1,13 +1,17 @@
 import Layout from './components/layout/Layout.jsx'
+import AuthProvider from './context/AuthProvider.jsx'
+import DrivesProvider from './context/DrivesProvider.jsx'
 import AppRoutes from './routes/AppRoutes.jsx'
 
-// App keeps the shared layout around every page.
-function App() {
+// Keep shared state above routes so each page uses the same session and drive list.
+export default function App() {
   return (
-    <Layout>
-      <AppRoutes />
-    </Layout>
+    <AuthProvider>
+      <DrivesProvider>
+        <Layout>
+          <AppRoutes />
+        </Layout>
+      </DrivesProvider>
+    </AuthProvider>
   )
 }
-
-export default App

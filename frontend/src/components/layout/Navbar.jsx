@@ -1,29 +1,33 @@
-import { Link, NavLink } from 'react-router-dom'
-import '../../styles/navbar.css'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.js'
 
-// Navbar shows the project brand and the main navigation links.
-function Navbar() {
+export default function Navbar() {
+  const { admin, logout } = useAuth()
+  const navigate = useNavigate()
+  const [error, setError] = useState('')
+
+  function handleLogout() {
+    const result = logout()
+    setError(result.ok ? '' : result.error)
+    if (result.ok) navigate('/')
+  }
+
   return (
     <header className="navbar">
-      <div className="navbar__container">
-        <Link to="/" className="navbar__brand">
-          Offer Desk
-        </Link>
-
-        <nav className="navbar__nav" aria-label="Main navigation">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
-            }
-          >
-            Home
-          </NavLink>
+      <div className="container stack">
+        <nav className="spread" aria-label="Main navigation">
+          <Link to="/" className="brand">Offer Desk</Link>
+          {admin ? (
+            <button type="button" className="btn btn-secondary" onClick={handleLogout}>
+              Sign Out
+            </button>
+          ) : (
+            <Link to="/login" className="btn btn-primary">Sign In</Link>
+          )}
         </nav>
+        {error && <p className="error" role="alert">{error}</p>}
       </div>
     </header>
   )
 }
-
-export default Navbar

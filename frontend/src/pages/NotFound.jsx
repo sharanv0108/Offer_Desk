@@ -1,19 +1,13 @@
 import { Link } from 'react-router-dom'
 
-// NotFound is shown when a user visits a URL that does not exist.
-function NotFound() {
+export default function NotFound() {
   return (
-    <section className="not-found">
-      <p className="not-found__code">404</p>
-      <h1 className="not-found__title">Page not found</h1>
-      <p className="not-found__description">
-        The page you are looking for does not exist.
-      </p>
-      <Link to="/" className="not-found__link">
-        Back to Home
-      </Link>
+    <section className="card narrow stack" aria-labelledby="not-found-title">
+      <h1 id="not-found-title">Page not found</h1>
+      <p className="muted">The page you requested could not be found.</p>
+      <div className="actions">
+        <Link to="/" className="btn btn-primary">Return to Home</Link>
+      </div>
     </section>
   )
 }
-
-export default NotFound
