@@ -85,6 +85,8 @@ public class DriveService {
         application.setStudentId(request.studentId().trim());
         application.setDepartment(request.department().trim());
         application.setCgpa(request.cgpa());
+        application.setPhone(request.phone().trim());
+        application.setResumeUrl(request.resumeUrl().trim());
         return applicationResponse(driveApplicationRepository.save(application));
     }
 
@@ -204,6 +206,8 @@ public class DriveService {
                 application.getStudentId(),
                 application.getDepartment(),
                 application.getCgpa(),
+                application.getPhone(),
+                application.getResumeUrl(),
                 application.getAppliedAt());
     }
 }

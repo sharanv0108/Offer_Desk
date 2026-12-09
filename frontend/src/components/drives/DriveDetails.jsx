@@ -7,6 +7,7 @@ export default function DriveDetails({ drive, onApply }) {
     <>
       <dl className="facts">
         <div><dt>Job Description</dt><dd>{drive.description}</dd></div>
+        <div><dt>Location</dt><dd>{drive.location || 'Not provided'}</dd></div>
         <div><dt>Salary Package</dt><dd>{drive.package}</dd></div>
         <div><dt>Eligibility Criteria</dt><dd>{drive.eligibility}</dd></div>
         <div><dt>Apply Before</dt><dd>{deadline}</dd></div>

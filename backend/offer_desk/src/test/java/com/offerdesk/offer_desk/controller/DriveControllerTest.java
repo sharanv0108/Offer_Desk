@@ -183,7 +183,9 @@ class DriveControllerTest {
                   "studentEmail":"%s",
                   "studentId":"%s",
                   "department":"Computer Science",
-                  "cgpa":8.2
+                  "cgpa":8.2,
+                  "phone":"9876501234",
+                  "resumeUrl":"https://example.com/resumes/student.pdf"
                 }
                 """
                 .formatted(name, email, studentId);

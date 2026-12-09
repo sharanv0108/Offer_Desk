@@ -13,4 +13,6 @@ public record StudentApplicationRequest(
         @NotBlank @Email @Size(max = 254) String studentEmail,
         @NotBlank @Size(max = 50) String studentId,
         @NotBlank @Size(max = 100) String department,
-        @NotNull @DecimalMin("0.00") @DecimalMax("10.00") BigDecimal cgpa) {}
+        @NotNull @DecimalMin("0.00") @DecimalMax("10.00") BigDecimal cgpa,
+        @NotBlank @Size(max = 20) String phone,
+        @NotBlank @Size(max = 500) String resumeUrl) {}

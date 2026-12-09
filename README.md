@@ -2,7 +2,8 @@
 
 Offer Desk is a college placement-drive portal. The Spring Boot backend provides admin
 authentication, company-drive management, student applications, applicant curation, and finalized
-results. The React frontend remains a starter shell; this implementation is backend-only.
+results. The React frontend consumes these endpoints (public browsing plus the authenticated
+placement-officer flows).
 
 ## Implemented Features
 
@@ -333,7 +334,18 @@ npm run preview
 
 The build output is created in `frontend/dist`.
 
-> The existing React shell is not connected to these endpoints in this backend-only change.
+### Connecting the frontend to the backend
+
+The Vite dev server proxies `/api` to `http://localhost:8080`, so start the backend first, then run
+`npm run dev` from `frontend/`. The browser calls the API same-origin and CORS is not involved.
+
+For a split deployment (frontend served from a different origin), set `VITE_API_URL` to the backend
+origin (no trailing slash), e.g. `VITE_API_URL=http://localhost:8080`, and add that origin to the
+backend's `CORS_ALLOWED_ORIGINS`. See `frontend/.env.example`.
+
+The frontend signs in with the seeded admin (`admin` / `Admin@12345`), stores the access and refresh
+tokens, and transparently refreshes the access token on a `401`. All admin screens call the
+`/api/admin/**` endpoints with a bearer token.
 
 ## Security Notes
 
@@ -349,5 +361,7 @@ The build output is created in `frontend/dist`.
 
 ## Frontend scope
 
-The frontend is unchanged in this backend implementation. It can later consume the public drive
-endpoints and the admin APIs described above.
+The React frontend consumes the public drive endpoints for browsing, drive details, applications,
+and finalized results, and the admin APIs for sign-in, drive creation, applicant management, and
+finalization. Session state is backed by the JWT access token with a rotating refresh token;
+`mockDrives.js` and the demo email-only sign-in have been removed.

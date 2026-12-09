@@ -10,4 +10,6 @@ public record ApplicationResponse(
         String studentId,
         String department,
         BigDecimal cgpa,
+        String phone,
+        String resumeUrl,
         Instant appliedAt) {}

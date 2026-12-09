@@ -52,6 +52,12 @@ public class DriveApplication {
     @Column(nullable = false, precision = 4, scale = 2)
     private BigDecimal cgpa;
 
+    @Column(length = 20)
+    private String phone;
+
+    @Column(name = "resume_url", length = 500)
+    private String resumeUrl;
+
     @CreationTimestamp
     @Column(name = "applied_at", nullable = false, updatable = false)
     private Instant appliedAt;

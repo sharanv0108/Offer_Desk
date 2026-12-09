@@ -9,7 +9,7 @@ import { useDrives } from '../context/DrivesContext.js'
 
 export default function Home() {
   const { admin } = useAuth()
-  const { drives } = useDrives()
+  const { drives, loading, error } = useDrives()
   const [modal, setModal] = useState(null)
   const current = drives.filter((drive) => !drive.confirmed)
   const confirmed = drives.filter((drive) => drive.confirmed)
@@ -18,6 +18,8 @@ export default function Home() {
 
   return (
     <>
+      {error && <p className="error" role="alert">{error}</p>}
+      {loading && <p className="muted">Loading drives…</p>}
       <section className="stack" aria-labelledby="current-drives">
         <div className="spread">
           <h1 id="current-drives">Current Drives</h1>
