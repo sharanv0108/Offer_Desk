@@ -282,6 +282,65 @@ textarea {
 }
 
 /* Dialogs */
+.drive-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: #eff6ff;
+}
+
+.drive-summary dd {
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.drive-section {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.drive-section p,
+.drive-section ul {
+  margin: 0.5rem 0 0;
+}
+
+.drive-section p {
+  white-space: pre-line;
+}
+
+.drive-section ul {
+  padding-left: 1.25rem;
+}
+
+.student-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.student-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  overflow-wrap: normal;
+}
+
+.student-table :is(th, td) {
+  padding: 0.65rem 0.8rem;
+}
+
+.student-table th {
+  color: var(--muted);
+  background: #f1f5f9;
+  white-space: nowrap;
+}
+
+.student-table td {
+  border-top: 1px solid var(--border);
+}
+
 .modal {
   width: min(100% - 1.5rem, 34rem);
   max-height: calc(100dvh - 1.5rem);

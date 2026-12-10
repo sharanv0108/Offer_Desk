@@ -56,7 +56,8 @@ export function toViewStudent(dto) {
 
 export function toFinalizedStudent(dto) {
   return {
-    id: `${dto.studentName}-${dto.department}`,
+    id: dto.studentId ?? `${dto.studentName}-${dto.department}`,
+    rollNumber: dto.studentId,
     fullName: dto.studentName,
     department: dto.department,
   }

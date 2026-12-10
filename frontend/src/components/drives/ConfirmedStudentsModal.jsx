@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { finalizedApplicants } from '../../services/drivesApi.js'
 import { toFinalizedStudent } from '../../services/adapters.js'
 import ModalShell from '../common/ModalShell.jsx'
+import StudentTable from './StudentTable.jsx'
 
 export default function ConfirmedStudentsModal({ drive, onClose }) {
   const [students, setStudents] = useState([])
@@ -49,14 +50,7 @@ export default function ConfirmedStudentsModal({ drive, onClose }) {
       {!loading && count ? (
         <>
           <p className="muted">{count} {count === 1 ? 'student' : 'students'} selected</p>
-          <ul className="list">
-            {students.map((student) => (
-              <li key={student.id} className="card">
-                <strong>{student.fullName}</strong>
-                <p className="muted">{student.department || 'Department not provided'}</p>
-              </li>
-            ))}
-          </ul>
+          <StudentTable students={students} />
         </>
       ) : (
         !loading && <p className="empty">No students are listed for this confirmed drive.</p>

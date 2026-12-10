@@ -5,13 +5,25 @@ export default function DriveDetails({ drive, onApply }) {
 
   return (
     <>
-      <dl className="facts">
-        <div><dt>Job Description</dt><dd>{drive.description}</dd></div>
+      <dl className="drive-summary">
         <div><dt>Location</dt><dd>{drive.location || 'Not provided'}</dd></div>
         <div><dt>Salary Package</dt><dd>{drive.package}</dd></div>
-        <div><dt>Eligibility Criteria</dt><dd>{drive.eligibility}</dd></div>
         <div><dt>Apply Before</dt><dd>{deadline}</dd></div>
       </dl>
+      <section className="drive-section">
+        <h3>Job Description</h3>
+        <p>{drive.description}</p>
+      </section>
+      <section className="drive-section">
+        <h3>Eligibility Criteria</h3>
+        <ul>
+          <li>Minimum CGPA: {Number(drive.minimumCgpa).toFixed(2)}</li>
+          {drive.eligibleDepartments.length > 0 && (
+            <li>Departments: {drive.eligibleDepartments.join(', ')}</li>
+          )}
+          {drive.eligibilityCriteria.map((criterion, index) => <li key={index}>{criterion}</li>)}
+        </ul>
+      </section>
       {hasDeadlinePassed(drive.applyBy) ? (
         <p className="empty">Applications closed on {deadline}.</p>
       ) : (

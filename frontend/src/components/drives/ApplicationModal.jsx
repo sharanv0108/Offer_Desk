@@ -7,7 +7,6 @@ import ApplicationForm from './ApplicationForm.jsx'
 import DriveDetails from './DriveDetails.jsx'
 
 const titles = {
-  details: 'Drive Details',
   form: 'Application Form',
   success: 'Application Submitted',
 }
@@ -45,8 +44,8 @@ export default function ApplicationModal({ drive, onClose }) {
 
   return (
     <ModalShell
-      title={titles[step]}
-      subtitle={`${drive.company} · ${drive.role}`}
+      title={step === 'details' ? drive.role : titles[step]}
+      subtitle={step === 'details' ? drive.company : `${drive.company} · ${drive.role}`}
       focusKey={step}
       onClose={onClose}
     >

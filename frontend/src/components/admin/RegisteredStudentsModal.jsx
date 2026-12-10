@@ -4,7 +4,7 @@ import { formatDate } from '../../utils/date.js'
 import { listApplicants } from '../../services/drivesApi.js'
 import { toViewStudent } from '../../services/adapters.js'
 import ModalShell from '../common/ModalShell.jsx'
-import ApplicantCard from './ApplicantCard.jsx'
+import StudentTable from '../drives/StudentTable.jsx'
 
 export default function RegisteredStudentsModal({ drive, onClose }) {
   const { removeStudent, confirmDrive } = useDrives()
@@ -94,7 +94,7 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
           <p>
             {removing
               ? `Remove ${pending.student.fullName} (Roll No. ${pending.student.rollNumber || 'not provided'}) from this drive?`
-              : 'Publish the names and departments of all remaining applicants? The final list cannot be edited.'}
+              : 'Publish the roll numbers, names and departments of all remaining applicants? The final list cannot be edited.'}
           </p>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="actions">
@@ -128,15 +128,10 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
             </p>
           )}
           {!loading && count ? (
-            <ul className="list">
-              {students.map((student) => (
-                <ApplicantCard
-                  key={student.id}
-                  student={student}
-                  onRemove={() => selectAction({ type: 'remove', student })}
-                />
-              ))}
-            </ul>
+            <StudentTable
+              students={students}
+              onRemove={(student) => selectAction({ type: 'remove', student })}
+            />
           ) : (
             !loading && <p className="empty">No applications have been received for this drive.</p>
           )}

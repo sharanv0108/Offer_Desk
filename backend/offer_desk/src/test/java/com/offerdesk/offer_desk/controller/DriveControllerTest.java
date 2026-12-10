@@ -50,7 +50,7 @@ class DriveControllerTest {
     }
 
     @Test
-    void adminCanCurateApplicantsAndPublishOnlyFinalizedNames() throws Exception {
+    void adminCanCurateApplicantsAndPublishFinalizedStudents() throws Exception {
         mockMvc.perform(get("/api/companies"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -126,7 +126,7 @@ class DriveControllerTest {
                 .andExpect(jsonPath("$[0].studentName").value("Morgan Chen"))
                 .andExpect(jsonPath("$[0].department").value("Computer Science"))
                 .andExpect(jsonPath("$[0].studentEmail").doesNotExist())
-                .andExpect(jsonPath("$[0].studentId").doesNotExist())
+                .andExpect(jsonPath("$[0].studentId").value("S300"))
                 .andExpect(jsonPath("$[0].cgpa").doesNotExist());
 
         mockMvc.perform(

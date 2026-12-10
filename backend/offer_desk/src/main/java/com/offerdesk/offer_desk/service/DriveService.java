@@ -145,7 +145,9 @@ public class DriveService {
                 .map(
                         application ->
                                 new FinalizedStudentResponse(
-                                        application.getStudentName(), application.getDepartment()))
+                                        application.getStudentId(),
+                                        application.getStudentName(),
+                                        application.getDepartment()))
                 .toList();
     }
 
