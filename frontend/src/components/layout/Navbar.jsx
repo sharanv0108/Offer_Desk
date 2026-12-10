@@ -7,8 +7,8 @@ export default function Navbar() {
   const navigate = useNavigate()
   const [error, setError] = useState('')
 
-  function handleLogout() {
-    const result = logout()
+  async function handleLogout() {
+    const result = await logout()
     setError(result.ok ? '' : result.error)
     if (result.ok) navigate('/')
   }

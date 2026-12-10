@@ -10,10 +10,10 @@ export default function AddDriveModal({ onClose }) {
   const [error, setError] = useState('')
   const [company, setCompany] = useState('')
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const details = readForm(event.currentTarget)
-    const result = addDrive(details)
+    const result = await addDrive(details)
 
     if (result.ok) {
       setCompany(details.company)
@@ -38,15 +38,36 @@ export default function AddDriveModal({ onClose }) {
             <textarea name="description" rows={3} required />
           </Field>
           <div className="form-row">
+            <Field label="Location">
+              <input name="location" required />
+            </Field>
             <Field label="Salary Package (LPA)">
               <input name="package" placeholder="e.g. 6.5 LPA" required />
             </Field>
+          </div>
+          <div className="form-row">
             <Field label="Apply Before">
               <input name="applyBy" type="date" required />
             </Field>
+            <Field label="Minimum CGPA">
+              <input name="minimumCgpa" type="number" min="0" max="10" step="0.01" required />
+            </Field>
           </div>
-          <Field label="Eligibility Criteria">
-            <input name="eligibility" required />
+          <Field label="Eligible Departments (comma separated)">
+            <textarea
+              name="eligibleDepartments"
+              rows={2}
+              placeholder="Computer Science, Information Technology"
+              required
+            />
+          </Field>
+          <Field label="Eligibility Criteria (one per line)">
+            <textarea
+              name="eligibilityCriteria"
+              rows={3}
+              placeholder={'No active backlogs\nGraduating in 2026'}
+              required
+            />
           </Field>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="actions">

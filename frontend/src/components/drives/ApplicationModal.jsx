@@ -27,19 +27,19 @@ export default function ApplicationModal({ drive, onClose }) {
     setStep('details')
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     // Guard against rapid repeated submits before the success screen renders.
-    // Ignore rapid repeat events while the first submission is being processed.
     if (submitted.current) return
+    submitted.current = true
 
-    const result = registerStudent(drive.id, readForm(event.currentTarget))
+    const result = await registerStudent(drive.id, readForm(event.currentTarget))
     if (!result.ok) {
+      submitted.current = false
       setError(result.error)
       return
     }
 
-    submitted.current = true
     setStep('success')
   }
 
@@ -52,7 +52,13 @@ export default function ApplicationModal({ drive, onClose }) {
     >
       {step === 'details' && <DriveDetails drive={drive} onApply={() => setStep('form')} />}
       {step === 'form' && (
-        <ApplicationForm draft={draft} error={error} onBack={handleBack} onSubmit={handleSubmit} />
+        <ApplicationForm
+          draft={draft}
+          departments={drive.eligibleDepartments}
+          error={error}
+          onBack={handleBack}
+          onSubmit={handleSubmit}
+        />
       )}
       {step === 'success' && (
         <p className="success" role="status">
