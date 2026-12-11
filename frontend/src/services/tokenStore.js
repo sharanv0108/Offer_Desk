@@ -1,61 +1,95 @@
-// Persists the admin session tokens and profile in localStorage so a page
-// refresh keeps the placement officer signed in.
+const SESSION_KEY = 'offerDeskSession'
 
-const ACCESS_KEY = 'offerDeskAccessToken'
-const REFRESH_KEY = 'offerDeskRefreshToken'
-const ADMIN_KEY = 'offerDeskAdmin'
+const LEGACY_KEYS = [
+  'offerDeskAccessToken',
+  'offerDeskRefreshToken',
+  'offerDeskAdmin',
+]
 
-function safeGet(key) {
+function hasValidTokens(data) {
+  return (
+    typeof data?.accessToken === 'string' &&
+    data.accessToken.length > 0 &&
+    typeof data?.refreshToken === 'string' &&
+    data.refreshToken.length > 0
+  )
+}
+
+function readSession() {
   try {
-    return localStorage.getItem(key)
+    const stored = localStorage.getItem(SESSION_KEY)
+
+    // Support sessions created by the previous storage implementation.
+    const data = stored !== null
+      ? JSON.parse(stored)
+      : {
+          accessToken: localStorage.getItem(LEGACY_KEYS[0]),
+          refreshToken: localStorage.getItem(LEGACY_KEYS[1]),
+        }
+
+    if (!hasValidTokens(data)) return null
+
+    return {
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+    }
   } catch {
     return null
   }
 }
 
-function safeSet(key, value) {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // Ignore storage failures; the in-memory session still works for this tab.
+let session = readSession()
+let sessionVersion = 0
+
+export function getSession() {
+  return session
+}
+
+export function getSessionVersion() {
+  return sessionVersion
+}
+
+// Store both tokens together to avoid partially updated credentials.
+export function setSession(data) {
+  if (!hasValidTokens(data)) {
+    throw new Error('Invalid authentication response.')
   }
-}
 
-function safeRemove(key) {
-  try {
-    localStorage.removeItem(key)
-  } catch {
-    // Ignore storage failures.
+  const nextSession = {
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
   }
-}
-
-export function getAccessToken() {
-  return safeGet(ACCESS_KEY)
-}
-
-export function getRefreshToken() {
-  return safeGet(REFRESH_KEY)
-}
-
-export function getAdmin() {
-  const raw = safeGet(ADMIN_KEY)
-  if (!raw) return null
 
   try {
-    return JSON.parse(raw)
+    for (const key of LEGACY_KEYS) {
+      localStorage.removeItem(key)
+    }
+
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify(nextSession),
+    )
   } catch {
-    return null
+    throw new Error('Unable to store the authentication session.')
   }
+
+  session = nextSession
 }
 
-export function setSession({ accessToken, refreshToken, admin }) {
-  if (accessToken) safeSet(ACCESS_KEY, accessToken)
-  if (refreshToken) safeSet(REFRESH_KEY, refreshToken)
-  if (admin) safeSet(ADMIN_KEY, JSON.stringify(admin))
-}
-
+// Invalidate pending requests before removing persistent credentials.
 export function clearSession() {
-  safeRemove(ACCESS_KEY)
-  safeRemove(REFRESH_KEY)
-  safeRemove(ADMIN_KEY)
+  session = null
+  sessionVersion++
+
+  let cleared = true
+
+  for (const key of [SESSION_KEY, ...LEGACY_KEYS]) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      cleared = false
+    }
+  }
+
+  return cleared
 }

@@ -1,62 +1,114 @@
 import { useEffect, useId, useRef } from 'react'
+
 import DialogCloseButton from './DialogCloseButton.jsx'
 
-export default function ModalShell({ title, subtitle, wide, focusKey, onClose, children }) {
+export default function ModalShell({
+  title,
+  subtitle,
+  wide,
+  focusKey,
+  busy = false,
+  onClose,
+  children,
+}) {
   const dialogRef = useRef(null)
   const opener = useRef(null)
   const backdropPressed = useRef(false)
   const titleId = useId()
 
-  // The native dialog supplies Escape dismissal and keeps focus inside while open.
+  // Open the native dialog and remember the triggering element.
   useEffect(() => {
     const dialog = dialogRef.current
+
     if (!dialog.open) {
       opener.current = document.activeElement
       dialog.showModal()
     }
   }, [])
 
-  // Move focus when the dialog step changes, such as opening the application form.
+  // Reset focus and scroll position when the dialog step changes.
   useEffect(() => {
     const dialog = dialogRef.current
+
     dialog.scrollTop = 0
-    const target = dialog.querySelector('[data-dialog-focus]') ?? document.getElementById(titleId)
-    target.focus({ preventScroll: true })
+
+    const target =
+      dialog.querySelector('[data-dialog-focus]:not(:disabled)') ??
+      document.getElementById(titleId)
+
+    target?.focus({ preventScroll: true })
   }, [focusKey, titleId])
 
-  // Restore focus to the opener, or to the main content if the opener was removed.
+  // Restore focus to the opener or main content after dismissal.
   function handleClose() {
     const target = opener.current
+
     if (target?.isConnected && target !== document.body) {
       target.focus()
     } else {
       document.querySelector('main')?.focus()
     }
+
     onClose()
+  }
+
+  function handleCancel(event) {
+    if (busy) {
+      event.preventDefault()
+    }
+  }
+
+  function handlePointerDown(event) {
+    backdropPressed.current =
+      !busy && event.target === event.currentTarget
+  }
+
+  function handleBackdropClick(event) {
+    const shouldClose =
+      !busy &&
+      backdropPressed.current &&
+      event.target === event.currentTarget
+
+    backdropPressed.current = false
+
+    if (shouldClose) {
+      event.currentTarget.close()
+    }
   }
 
   return (
     <dialog
-      className={wide ? 'modal modal-wide' : 'modal'}
       ref={dialogRef}
+      className={wide ? 'modal modal-wide' : 'modal'}
       aria-labelledby={titleId}
       onClose={handleClose}
-      onPointerDown={(event) => {
-        backdropPressed.current = event.target === event.currentTarget
-      }}
-      onClick={(event) => {
-        if (backdropPressed.current && event.target === event.currentTarget) event.currentTarget.close()
+      onCancel={handleCancel}
+      onPointerDown={handlePointerDown}
+      onPointerCancel={() => {
         backdropPressed.current = false
       }}
+      onClick={handleBackdropClick}
     >
       <div className="modal-content stack">
         <header className="spread">
           <div>
-            <h2 id={titleId} tabIndex={-1}>{title}</h2>
-            {subtitle && <p className="muted">{subtitle}</p>}
+            <h2 id={titleId} tabIndex={-1}>
+              {title}
+            </h2>
+
+            {subtitle && (
+              <p className="muted">{subtitle}</p>
+            )}
           </div>
-          <DialogCloseButton label="Close dialog">Close</DialogCloseButton>
+
+          <DialogCloseButton
+            label="Close dialog"
+            disabled={busy}
+          >
+            Close
+          </DialogCloseButton>
         </header>
+
         {children}
       </div>
     </dialog>

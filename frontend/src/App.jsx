@@ -3,7 +3,7 @@ import AuthProvider from './context/AuthProvider.jsx'
 import DrivesProvider from './context/DrivesProvider.jsx'
 import AppRoutes from './routes/AppRoutes.jsx'
 
-// Keep shared state above routes so each page uses the same session and drive list.
+// Share authentication and drive state across all pages.
 export default function App() {
   return (
     <AuthProvider>
