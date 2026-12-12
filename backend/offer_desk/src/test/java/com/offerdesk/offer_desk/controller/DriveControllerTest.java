@@ -192,6 +192,6 @@ class DriveControllerTest {
     }
 
     private String bearer() {
-        return "Bearer " + jwtService.generateToken(admin);
+        return "Bearer " + jwtService.generateToken(admin.getUsername());
     }
 }

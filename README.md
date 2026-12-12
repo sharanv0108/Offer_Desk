@@ -154,9 +154,9 @@ The API starts at `http://localhost:8080`.
 |---|---|---|
 | `DB_USERNAME` | `root` | MySQL user |
 | `DB_PASSWORD` | none (required) | MySQL password |
-| `JWT_SECRET` | development secret | JWT signing secret; must be at least 32 characters |
-| `JWT_EXPIRATION_MINUTES` | `60` | Access-token lifetime |
-| `REFRESH_TOKEN_DAYS` | `7` | Refresh-token lifetime |
+| `JWT_SECRET` | development secret | Base64-encoded JWT signing secret; must decode to at least 32 bytes |
+| `JWT_EXPIRATION_MS` | `3600000` | Access-token lifetime in milliseconds |
+| `REFRESH_TOKEN_EXPIRATION_MS` | `604800000` | Refresh-token lifetime in milliseconds |
 | `ADMIN_SEED_ENABLED` | `true` | Create the default admin when the table is empty |
 | `ADMIN_USERNAME` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `Admin@12345` | Seeded admin password |
@@ -186,8 +186,9 @@ The API starts at `http://localhost:8080`.
 ### Backend entities
 
 - `AdminUser`: exactly ID, username, BCrypt password, and role.
-- `RefreshToken`: SHA-256 hash, expiry, and revocation state tied to an admin; refresh tokens are
-  returned in the JSON auth response and sent in the JSON refresh/logout request body.
+- `RefreshToken`: random UUID token and expiry tied to an admin; the row is deleted when the token
+  is used or on logout. Refresh tokens are returned in the JSON auth response and sent in the JSON
+  refresh/logout request body.
 - `CompanyDrive`: company/role information, eligibility data, application deadline, and finalization
   state.
 - `DriveApplication`: one student's application to one drive; unique per drive/email, with a service
@@ -266,7 +267,7 @@ Content-Type: application/json
 ```
 
 Returns a new access token and refresh token. Logout uses `POST /api/auth/logout` with the refresh
-token in the JSON body and revokes that token. The current access JWT remains valid until expiry;
+token in the JSON body and deletes that token. The current access JWT remains valid until expiry;
 it is not stored server-side.
 
 ### Error Responses

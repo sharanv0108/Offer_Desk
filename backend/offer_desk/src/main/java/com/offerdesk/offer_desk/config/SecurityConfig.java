@@ -3,7 +3,7 @@ package com.offerdesk.offer_desk.config;
 import com.offerdesk.offer_desk.security.AdminUserDetailsService;
 import com.offerdesk.offer_desk.security.JwtAuthenticationFilter;
 import com.offerdesk.offer_desk.security.JwtService;
-import com.offerdesk.offer_desk.security.RestSecurityHandlers;
+import com.offerdesk.offer_desk.security.SecurityExceptionHandler;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,11 +11,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,16 +30,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final String allowedOrigins;
-    private final RestSecurityHandlers restSecurityHandlers = new RestSecurityHandlers();
 
     public SecurityConfig(
-            JwtService jwtService,
-            AdminUserDetailsService adminUserDetailsService,
             @Value("${app.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
-        this.jwtAuthenticationFilter =
-                new JwtAuthenticationFilter(jwtService, adminUserDetailsService);
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -48,20 +42,26 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 
+    // Spring wires AdminUserDetailsService + PasswordEncoder into this automatically
     @Bean
-    public AuthenticationManager authenticationManager(
-            AdminUserDetailsService adminUserDetailsService, PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(adminUserDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-        return new ProviderManager(provider);
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config)
+            throws Exception {
+        return config.getAuthenticationManager();
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
-        http.csrf(csrf -> csrf.disable())
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtService jwtService,
+            AdminUserDetailsService userDetailsService,
+            SecurityExceptionHandler securityExceptionHandler)
+            throws Exception {
+
+        http
+                // Token-based API with no cookies/sessions, so CSRF protection is not needed
+                .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .sessionManagement(
-                        session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
                         auth ->
                                 auth.requestMatchers(HttpMethod.OPTIONS, "/**")
@@ -74,19 +74,20 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.GET, "/api/companies/**")
                                         .permitAll()
-                                        .requestMatchers(HttpMethod.POST, "/api/companies/*/applications")
+                                        .requestMatchers(
+                                                HttpMethod.POST, "/api/companies/*/applications")
                                         .permitAll()
                                         .requestMatchers("/error")
                                         .permitAll()
                                         .anyRequest()
                                         .authenticated())
                 .exceptionHandling(
-                        exceptionHandling ->
-                                exceptionHandling
-                                        .authenticationEntryPoint(restSecurityHandlers)
-                                        .accessDeniedHandler(restSecurityHandlers))
+                        ex ->
+                                ex.authenticationEntryPoint(securityExceptionHandler)
+                                        .accessDeniedHandler(securityExceptionHandler))
                 .addFilterBefore(
-                        jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                        new JwtAuthenticationFilter(jwtService, userDetailsService),
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
