@@ -1,9 +1,6 @@
 package com.offerdesk.offer_desk.security;
 
-import com.offerdesk.offer_desk.security.AdminUserDetailsService;
-import com.offerdesk.offer_desk.security.JwtAuthenticationFilter;
-import com.offerdesk.offer_desk.security.JwtService;
-import com.offerdesk.offer_desk.security.SecurityExceptionHandler;
+
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -74,11 +71,12 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.GET, "/api/companies/**")
                                         .permitAll()
-                                        .requestMatchers(
-                                                HttpMethod.POST, "/api/companies/*/applications")
-                                        .permitAll()
                                         .requestMatchers("/error")
                                         .permitAll()
+                                        .requestMatchers("/api/admin/**")
+                                        .hasRole("ADMIN")
+                                        .requestMatchers("/api/student/**")
+                                        .hasRole("STUDENT")
                                         .anyRequest()
                                         .authenticated())
                 .exceptionHandling(

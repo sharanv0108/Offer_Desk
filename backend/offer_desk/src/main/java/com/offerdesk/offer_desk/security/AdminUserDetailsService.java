@@ -2,6 +2,9 @@ package com.offerdesk.offer_desk.security;
 
 import com.offerdesk.offer_desk.admin.domain.AdminUser;
 import com.offerdesk.offer_desk.admin.repository.AdminUserRepository;
+import com.offerdesk.offer_desk.students.domain.StudentUser;
+import com.offerdesk.offer_desk.students.repository.StudentUserRepository;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -10,25 +13,38 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Tells Spring Security how to load an admin from the database
+// Loads either account type for the shared authentication and JWT pipeline.
 @Service
 @RequiredArgsConstructor
 public class AdminUserDetailsService implements UserDetailsService {
 
     private final AdminUserRepository adminUserRepository;
+    private final StudentUserRepository studentUserRepository;
 
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        AdminUser admin =
-                adminUserRepository
-                        .findByUsernameIgnoreCase(username)
-                        .orElseThrow(() -> new UsernameNotFoundException("Admin account not found"));
+        Optional<AdminUser> admin = adminUserRepository.findByUsernameIgnoreCase(username);
+        Optional<StudentUser> student = studentUserRepository.findByUsernameIgnoreCase(username);
 
-        // roles("ADMIN") becomes the authority ROLE_ADMIN, which hasRole("ADMIN") checks
-        return User.withUsername(admin.getUsername())
-                .password(admin.getPassword())
-                .roles(admin.getRole().name())
-                .build();
+        if (admin.isPresent() == student.isPresent()) {
+            throw new UsernameNotFoundException("Account not found");
+        }
+
+        return admin
+                .map(
+                        account ->
+                                User.withUsername(account.getUsername())
+                                        .password(account.getPassword())
+                                        .roles(account.getRole().name())
+                                        .build())
+                .orElseGet(
+                        () -> {
+                            StudentUser account = student.orElseThrow();
+                            return User.withUsername(account.getUsername())
+                                    .password(account.getPassword())
+                                    .roles("STUDENT")
+                                    .build();
+                        });
     }
 }

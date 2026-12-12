@@ -3,6 +3,7 @@ package com.offerdesk.offer_desk.auth.service;
 import com.offerdesk.offer_desk.admin.domain.AdminUser;
 import com.offerdesk.offer_desk.auth.domain.RefreshToken;
 import com.offerdesk.offer_desk.auth.repository.RefreshTokenRepository;
+import com.offerdesk.offer_desk.students.domain.StudentUser;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,12 +37,23 @@ public class RefreshTokenService {
         return refreshTokenRepository.save(refreshToken);
     }
 
+    @Transactional
+    public RefreshToken create(StudentUser student) {
+        RefreshToken refreshToken =
+                RefreshToken.builder()
+                        .token(UUID.randomUUID().toString())
+                        .studentUser(student)
+                        .expiryDate(Instant.now().plusMillis(refreshExpirationMs))
+                        .build();
+        return refreshTokenRepository.save(refreshToken);
+    }
+
     // Returns the token row if it exists and is not expired, otherwise 401
-    @Transactional(readOnly = true)
+    @Transactional
     public RefreshToken verify(String token) {
         RefreshToken refreshToken =
                 refreshTokenRepository
-                        .findByToken(token)
+                        .findByTokenForUpdate(token)
                         .orElseThrow(
                                 () ->
                                         new ResponseStatusException(

@@ -7,6 +7,8 @@ import com.offerdesk.offer_desk.auth.dto.response.AdminProfileResponse;
 import com.offerdesk.offer_desk.auth.dto.response.AuthResponse;
 import com.offerdesk.offer_desk.auth.domain.RefreshToken;
 import com.offerdesk.offer_desk.security.JwtService;
+import com.offerdesk.offer_desk.students.domain.StudentUser;
+import com.offerdesk.offer_desk.students.service.StudentService;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,18 +26,19 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final AdminUserService adminUserService;
+    private final StudentService studentService;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
 
     // Wrong credentials make authenticate() throw BadCredentialsException -> 401
     public AuthResponse login(LoginRequest request) {
-        String username = request.username().trim().toLowerCase(Locale.ROOT);
+        String normalizedUsername = request.username().trim().toLowerCase(Locale.ROOT);
         Authentication authentication =
                 authenticationManager.authenticate(
-                        new UsernamePasswordAuthenticationToken(username, request.password()));
-        String name = ((UserDetails) authentication.getPrincipal()).getUsername();
-        AdminUser admin = adminUserService.findByUsername(name).orElseThrow(this::unauthorized);
-        return tokenFor(admin);
+                        new UsernamePasswordAuthenticationToken(
+                                normalizedUsername, request.password()));
+        String username = ((UserDetails) authentication.getPrincipal()).getUsername();
+        return tokensFor(username);
     }
 
     // Swap a valid refresh token for a new access token + a new refresh token.
@@ -43,9 +46,14 @@ public class AuthService {
     @Transactional
     public AuthResponse refresh(String rawRefreshToken) {
         RefreshToken oldToken = refreshTokenService.verify(rawRefreshToken);
-        AdminUser admin = oldToken.getAdminUser();
         refreshTokenService.delete(oldToken);
-        return tokenFor(admin);
+        if (oldToken.getAdminUser() != null && oldToken.getStudentUser() == null) {
+            return tokenFor(oldToken.getAdminUser());
+        }
+        if (oldToken.getStudentUser() != null && oldToken.getAdminUser() == null) {
+            return tokenFor(oldToken.getStudentUser());
+        }
+        throw unauthorized();
     }
 
     // Deletes the refresh token, so it can no longer be used to get new access tokens
@@ -65,6 +73,26 @@ public class AuthService {
                 refreshTokenService.create(admin).getToken(),
                 jwtService.getExpirationSeconds(),
                 AdminProfileResponse.from(admin));
+    }
+
+    private AuthResponse tokensFor(String username) {
+        return adminUserService
+                .findByUsername(username)
+                .<AuthResponse>map(this::tokenFor)
+                .orElseGet(
+                        () ->
+                                studentService
+                                        .findStudentByUsername(username)
+                                        .map(this::tokenFor)
+                                        .orElseThrow(this::unauthorized));
+    }
+
+    private AuthResponse tokenFor(StudentUser student) {
+        return AuthResponse.bearerForStudent(
+                jwtService.generateToken(student.getUsername()),
+                refreshTokenService.create(student).getToken(),
+                jwtService.getExpirationSeconds(),
+                studentService.account(student.getUsername()));
     }
 
     private ResponseStatusException unauthorized() {

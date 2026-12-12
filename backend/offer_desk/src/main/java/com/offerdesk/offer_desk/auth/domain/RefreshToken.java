@@ -1,8 +1,10 @@
 package com.offerdesk.offer_desk.auth.domain;
 
 import com.offerdesk.offer_desk.admin.domain.AdminUser;
+import com.offerdesk.offer_desk.students.domain.StudentUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -18,8 +20,7 @@ import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-// One row per login session. The token is a random UUID, not a JWT.
-// Table name is new on purpose, so it cannot clash with the old admin_refresh_tokens table.
+// One row per login session, owned by exactly one admin or student account.
 @Getter
 @Setter
 @Builder
@@ -36,10 +37,17 @@ public class RefreshToken {
     @Column(nullable = false, unique = true)
     private String token;
 
-    @ManyToOne(optional = false)
+    @ManyToOne
     @JoinColumn(name = "admin_user_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     private AdminUser adminUser;
+
+    @ManyToOne
+    @JoinColumn(
+            name = "student_user_id",
+            foreignKey = @ForeignKey(name = "fk_admin_refresh_token_student_user"))
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private StudentUser studentUser;
 
     @Column(nullable = false)
     private Instant expiryDate;
