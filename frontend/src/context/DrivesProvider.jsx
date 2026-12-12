@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { DrivesContext } from './DrivesContext.js'
+import {
+  applyDriveOverlay,
+  setDriveOverlayEntry,
+} from '../services/driveOverlay.js'
 import * as api from '../services/drivesApi.js'
 
 function getErrorMessage(error, fallback) {
@@ -26,7 +30,6 @@ export default function DrivesProvider({ children }) {
     let active = true
     let latestRequest = 0
 
-    // Ignore responses superseded by newer requests or effect cleanup.
     async function loadDrives() {
       const requestId = ++latestRequest
 
@@ -34,7 +37,7 @@ export default function DrivesProvider({ children }) {
         const data = await api.listPublicDrives()
 
         if (active && requestId === latestRequest) {
-          setDrives(data)
+          setDrives(applyDriveOverlay(data))
           setError('')
         }
       } catch (error) {
@@ -50,15 +53,12 @@ export default function DrivesProvider({ children }) {
       }
     }
 
-    // Manual reloads reset feedback before requesting updated data.
     reloadRef.current = async () => {
       setLoading(true)
       setError('')
-
       await loadDrives()
     }
 
-    // Initial loading state is already established by useState.
     loadDrives()
 
     return () => {
@@ -71,13 +71,10 @@ export default function DrivesProvider({ children }) {
     await reloadRef.current?.()
   }, [])
 
-  // Refresh shared data after successful backend mutations.
   async function runMutation(operation) {
     try {
       const result = await operation()
-
       await reload()
-
       return { ok: true, result }
     } catch (error) {
       return {
@@ -86,6 +83,37 @@ export default function DrivesProvider({ children }) {
           error,
           'Something went wrong. Please try again.',
         ),
+      }
+    }
+  }
+
+  async function updateDriveLocal(driveId, details) {
+    try {
+      const existing = drives.find((drive) => drive.id === driveId)
+
+      if (!existing) {
+        return { ok: false, error: 'Drive not found.' }
+      }
+
+      if (existing.finalized) {
+        return {
+          ok: false,
+          error: 'Finalized drives cannot be edited.',
+        }
+      }
+
+      setDriveOverlayEntry(driveId, details)
+      setDrives((current) =>
+        current.map((drive) =>
+          drive.id === driveId ? { ...drive, ...details } : drive,
+        ),
+      )
+
+      return { ok: true }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error?.message || 'Unable to update drive.',
       }
     }
   }
@@ -101,6 +129,8 @@ export default function DrivesProvider({ children }) {
 
     addDrive: (details) =>
       runMutation(() => api.createDrive(details)),
+
+    updateDriveLocal,
 
     removeStudent: (driveId, applicationId) =>
       runMutation(() => api.removeApplicant(driveId, applicationId)),

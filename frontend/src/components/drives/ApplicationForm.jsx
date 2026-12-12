@@ -12,12 +12,12 @@ export default function ApplicationForm({
 }) {
   return (
     <form
-      className="form"
+      className="form application-form"
       onSubmit={onSubmit}
       aria-busy={submitting}
     >
       <div className="form-row">
-        <Field label="Full Name">
+        <Field label="Full name">
           <input
             name="studentName"
             autoComplete="name"
@@ -29,7 +29,21 @@ export default function ApplicationForm({
           />
         </Field>
 
-        <Field label="Roll Number">
+        <Field label="Email">
+          <input
+            name="studentEmail"
+            type="email"
+            autoComplete="email"
+            defaultValue={draft.studentEmail}
+            maxLength={254}
+            disabled={submitting}
+            required
+          />
+        </Field>
+      </div>
+
+      <div className="form-row">
+        <Field label="Roll number">
           <input
             name="studentId"
             defaultValue={draft.studentId}
@@ -38,23 +52,22 @@ export default function ApplicationForm({
             required
           />
         </Field>
-      </div>
 
-      <Field label="Email">
-        <input
-          name="studentEmail"
-          type="email"
-          autoComplete="email"
-          defaultValue={draft.studentEmail}
-          maxLength={254}
-          disabled={submitting}
-          required
-        />
-      </Field>
+        <Field label="Register number">
+          <input
+            name="registerNumber"
+            defaultValue={draft.registerNumber}
+            maxLength={50}
+            disabled={submitting}
+            required
+          />
+        </Field>
+      </div>
 
       <div className="form-row">
         <Field label="Department">
           <select
+            className="select-input"
             name="department"
             defaultValue={draft.department ?? ''}
             disabled={submitting}
@@ -72,7 +85,7 @@ export default function ApplicationForm({
           </select>
         </Field>
 
-        <Field label="CGPA">
+        <Field label={`CGPA (min ${Number(minimumCgpa).toFixed(2)})`}>
           <input
             name="cgpa"
             type="number"
@@ -104,6 +117,7 @@ export default function ApplicationForm({
             name="resumeUrl"
             type="url"
             autoComplete="url"
+            placeholder="https://"
             defaultValue={draft.resumeUrl}
             maxLength={500}
             disabled={submitting}
@@ -118,7 +132,7 @@ export default function ApplicationForm({
         </p>
       )}
 
-      <div className="actions">
+      <div className="application-form-actions">
         <button
           type="button"
           className="btn btn-secondary"
@@ -128,17 +142,19 @@ export default function ApplicationForm({
           Back
         </button>
 
-        <DialogCloseButton disabled={submitting}>
-          Cancel
-        </DialogCloseButton>
+        <div className="application-form-actions-end">
+          <DialogCloseButton disabled={submitting}>
+            Cancel
+          </DialogCloseButton>
 
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={submitting}
-        >
-          {submitting ? 'Submitting…' : 'Submit'}
-        </button>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+          >
+            {submitting ? 'Submitting…' : 'Submit'}
+          </button>
+        </div>
       </div>
     </form>
   )

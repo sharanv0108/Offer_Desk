@@ -4,33 +4,47 @@ import { AuthContext } from './AuthContext.js'
 import { ApiError, setAuthLostHandler } from '../services/apiClient.js'
 import * as authApi from '../services/authApi.js'
 import {
+  clearStudentSession,
+  getStudentSession,
+  setStudentSession,
+} from '../services/studentSession.js'
+import {
   clearSession,
   getSession,
   getSessionVersion,
 } from '../services/tokenStore.js'
 
 export default function AuthProvider({ children }) {
-  const [admin, setAdmin] = useState(null)
+  const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(
-    () => Boolean(getSession()),
+    () => Boolean(getSession()) || Boolean(getStudentSession()),
   )
   const [sessionError, setSessionError] = useState('')
 
   const operationRef = useRef(0)
 
-  // Verify persisted credentials before displaying administrator controls.
   useEffect(() => {
     let active = true
 
     setAuthLostHandler((message) => {
       operationRef.current++
 
-      setAdmin(null)
+      // JWT loss only clears the officer session; keep a local student session.
+      setUser((current) => (current?.role === 'STUDENT' ? current : null))
       setChecking(false)
       setSessionError(message)
     })
 
     async function restoreSession() {
+      const student = getStudentSession()
+
+      if (student) {
+        if (!active) return
+        setUser(student)
+        setChecking(false)
+        return
+      }
+
       if (!getSession()) {
         setChecking(false)
         return
@@ -49,11 +63,15 @@ export default function AuthProvider({ children }) {
           })
         }
 
-        setAdmin(profile)
+        setUser({
+          id: profile.id,
+          username: profile.username,
+          role: 'ADMIN',
+        })
       } catch (error) {
         if (!active || version !== getSessionVersion()) return
 
-        setAdmin(null)
+        setUser(null)
 
         if (
           error instanceof ApiError &&
@@ -87,10 +105,11 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
-  async function login(username, password) {
+  async function loginAsOfficer(username, password) {
     const operation = ++operationRef.current
 
-    setAdmin(null)
+    clearStudentSession()
+    setUser(null)
     setChecking(false)
     setSessionError('')
 
@@ -104,9 +123,55 @@ export default function AuthProvider({ children }) {
         }
       }
 
-      setAdmin(admin)
+      const nextUser = {
+        id: admin.id,
+        username: admin.username,
+        role: 'ADMIN',
+      }
 
-      return { ok: true, admin }
+      setUser(nextUser)
+
+      return { ok: true, user: nextUser }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error?.message || 'Sign in failed.',
+      }
+    }
+  }
+
+  async function loginAsStudent(username, password) {
+    const operation = ++operationRef.current
+
+    setSessionError('')
+
+    if (!username.trim() || !password.trim()) {
+      return {
+        ok: false,
+        error: 'Username and password are required.',
+      }
+    }
+
+    try {
+      // Clear any officer JWT so the two sessions never overlap.
+      if (getSession()) {
+        await authApi.logout().catch(() => undefined)
+      } else {
+        clearSession()
+      }
+
+      if (operation !== operationRef.current) {
+        return {
+          ok: false,
+          error: 'Authentication session changed.',
+        }
+      }
+
+      const nextUser = setStudentSession(username)
+      setUser(nextUser)
+      setChecking(false)
+
+      return { ok: true, user: nextUser }
     } catch (error) {
       return {
         ok: false,
@@ -118,13 +183,25 @@ export default function AuthProvider({ children }) {
   async function logout() {
     operationRef.current++
 
-    setAdmin(null)
+    const wasStudent = user?.role === 'STUDENT'
+
+    setUser(null)
     setChecking(false)
     setSessionError('')
 
+    if (wasStudent) {
+      const cleared = clearStudentSession()
+
+      return cleared
+        ? { ok: true }
+        : {
+            ok: false,
+            error: 'Unable to clear the student session.',
+          }
+    }
+
     try {
       await authApi.logout()
-
       return { ok: true }
     } catch (error) {
       return {
@@ -134,9 +211,22 @@ export default function AuthProvider({ children }) {
     }
   }
 
+  const isAdmin = user?.role === 'ADMIN'
+  const isStudent = user?.role === 'STUDENT'
+
   return (
     <AuthContext.Provider
-      value={{ admin, checking, sessionError, login, logout }}
+      value={{
+        user,
+        admin: isAdmin ? user : null,
+        isAdmin,
+        isStudent,
+        checking,
+        sessionError,
+        loginAsOfficer,
+        loginAsStudent,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

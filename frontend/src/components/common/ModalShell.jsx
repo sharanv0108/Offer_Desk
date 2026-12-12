@@ -90,15 +90,15 @@ export default function ModalShell({
       onClick={handleBackdropClick}
     >
       <div className="modal-content stack">
-        <header className="spread">
-          <div>
+        <header className="modal-header spread">
+          <div className="modal-heading">
+            {subtitle && (
+              <p className="modal-eyebrow">{subtitle}</p>
+            )}
+
             <h2 id={titleId} tabIndex={-1}>
               {title}
             </h2>
-
-            {subtitle && (
-              <p className="muted">{subtitle}</p>
-            )}
           </div>
 
           <DialogCloseButton

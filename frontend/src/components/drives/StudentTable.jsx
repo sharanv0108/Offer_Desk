@@ -1,9 +1,14 @@
+import { mergeStudentOverride } from '../../services/studentDirectory.js'
+
 export default function StudentTable({
   students,
   applicantView = false,
   onRemove,
 }) {
   const canRemove = applicantView && typeof onRemove === 'function'
+  const rows = students.map((student) =>
+    student.key ? student : mergeStudentOverride(student),
+  )
 
   return (
     <div className="student-table-scroll">
@@ -13,7 +18,8 @@ export default function StudentTable({
       >
         <thead>
           <tr>
-            <th scope="col">Roll No.</th>
+            <th scope="col">Roll Number</th>
+            <th scope="col">Register Number</th>
             <th scope="col">Name</th>
             <th scope="col">Department</th>
 
@@ -23,10 +29,13 @@ export default function StudentTable({
         </thead>
 
         <tbody>
-          {students.map((student) => (
-            <tr key={applicantView ? student.id : student.studentId}>
+          {rows.map((student) => (
+            <tr key={applicantView ? student.id : student.key || student.studentId}>
               <td>{student.studentId}</td>
-              <td>{student.studentName}</td>
+              <td className="student-table-muted">
+                {student.registerNumber || '—'}
+              </td>
+              <td className="student-table-name">{student.studentName}</td>
               <td>{student.department}</td>
 
               {applicantView && (
@@ -34,7 +43,7 @@ export default function StudentTable({
               )}
 
               {canRemove && (
-                <td>
+                <td className="student-table-action">
                   <button
                     type="button"
                     className="btn btn-danger"

@@ -1,12 +1,28 @@
 import { useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 
 import Field from '../components/common/Field.jsx'
+import BrandLogo from '../components/layout/BrandLogo.jsx'
 import { useAuth } from '../context/AuthContext.js'
 
-export default function Login() {
-  const { admin, checking, sessionError, login } = useAuth()
+const TABS = [
+  { id: 'student', label: 'Student' },
+  { id: 'officer', label: 'Placement Officer' },
+]
 
+export default function Login() {
+  const {
+    user,
+    checking,
+    sessionError,
+    loginAsStudent,
+    loginAsOfficer,
+  } = useAuth()
+
+  const location = useLocation()
+  const redirectTo = location.state?.from || '/drives'
+
+  const [tab, setTab] = useState('student')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -19,8 +35,6 @@ export default function Login() {
 
     const form = new FormData(event.currentTarget)
     const username = String(form.get('username') ?? '').trim()
-
-    // Preserve the original password when sending credentials.
     const password = String(form.get('password') ?? '')
 
     if (!username || !password.trim()) {
@@ -33,7 +47,10 @@ export default function Login() {
     setError('')
 
     try {
-      const result = await login(username, password)
+      const result =
+        tab === 'student'
+          ? await loginAsStudent(username, password)
+          : await loginAsOfficer(username, password)
 
       if (!result.ok) {
         setError(result.error)
@@ -46,8 +63,8 @@ export default function Login() {
     }
   }
 
-  if (admin) {
-    return <Navigate to="/" replace />
+  if (user) {
+    return <Navigate to={redirectTo} replace />
   }
 
   if (checking) {
@@ -59,58 +76,98 @@ export default function Login() {
   }
 
   return (
-    <section className="card narrow stack" aria-labelledby="login-title">
-      <div>
-        <h1 id="login-title">Placement Officer Sign In</h1>
-
-        <p className="muted">
-          Sign in with your admin username and password.
-        </p>
-      </div>
-
-      <form
-        className="form"
-        onSubmit={handleSubmit}
-        aria-busy={submitting}
+    <div className="login-page">
+      <section
+        className="card narrow stack login-card"
+        aria-labelledby="login-title"
       >
-        <Field label="Username">
-          <input
-            name="username"
-            autoComplete="username"
-            maxLength={150}
-            disabled={submitting}
-            required
-            autoFocus
-          />
-        </Field>
+        <div className="login-brand">
+          <BrandLogo className="brand-logo brand-logo-login" />
+          <div>
+            <p className="login-kicker">Campus placements</p>
+            <p className="login-product">Offer Desk</p>
+          </div>
+        </div>
 
-        <Field label="Password">
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            maxLength={72}
-            disabled={submitting}
-            required
-          />
-        </Field>
+        <h1 id="login-title" className="login-title">
+          Sign in
+        </h1>
 
-        {(error || sessionError) && (
-          <p className="error" role="alert">
-            {error || sessionError}
-          </p>
-        )}
+        <div className="login-tabs" role="tablist" aria-label="Sign in as">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`login-tab-${item.id}`}
+              aria-selected={tab === item.id}
+              className={
+                tab === item.id
+                  ? 'login-tab login-tab-active'
+                  : 'login-tab'
+              }
+              disabled={submitting}
+              onClick={() => {
+                setTab(item.id)
+                setError('')
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={submitting}
+        <form
+          className="form login-form"
+          onSubmit={handleSubmit}
+          aria-busy={submitting}
+          aria-labelledby="login-title"
         >
-          {submitting ? 'Signing In…' : 'Sign In'}
-        </button>
-      </form>
+          <Field label="Username">
+            <input
+              key={`username-${tab}`}
+              name="username"
+              autoComplete="username"
+              maxLength={150}
+              disabled={submitting}
+              required
+              autoFocus
+            />
+          </Field>
 
-      <Link to="/">Back to Home</Link>
-    </section>
+          <Field label="Password">
+            <input
+              key={`password-${tab}`}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              maxLength={72}
+              disabled={submitting}
+              required
+            />
+          </Field>
+
+          {(error || sessionError) && (
+            <p className="error login-error" role="alert">
+              {error || sessionError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn-primary login-submit"
+            disabled={submitting}
+          >
+            {submitting ? 'Signing In…' : 'Sign In'}
+          </button>
+        </form>
+
+        <div className="login-footer">
+          <Link to="/" className="login-back">
+            Back to Home
+          </Link>
+        </div>
+      </section>
+    </div>
   )
 }

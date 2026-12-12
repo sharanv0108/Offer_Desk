@@ -1,7 +1,17 @@
 import { useDrives } from '../../context/DrivesContext.js'
 import useApplicants from '../../hooks/useApplicants.js'
+import { mergeStudentOverride } from '../../services/studentDirectory.js'
 import ModalShell from '../common/ModalShell.jsx'
 import StudentTable from './StudentTable.jsx'
+
+function sortByRoll(students) {
+  return [...students].sort((left, right) =>
+    String(left.studentId).localeCompare(String(right.studentId), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    }),
+  )
+}
 
 export default function ConfirmedStudentsModal({ drive, onClose }) {
   const { getFinalizedApplicants } = useDrives()
@@ -12,41 +22,52 @@ export default function ConfirmedStudentsModal({ drive, onClose }) {
     'Unable to load the confirmed list.',
   )
 
-  const count = students.length
+  const rows = sortByRoll(
+    students.map((student) => mergeStudentOverride(student)),
+  )
+  const count = rows.length
 
   return (
     <ModalShell
-      title="Confirmed List"
-      subtitle={`${drive.companyName} · ${drive.role}`}
+      title={drive.role}
+      subtitle={drive.companyName}
+      wide
       onClose={onClose}
     >
-      {loading && (
-        <p className="muted" role="status">
-          Loading confirmed list…
-        </p>
-      )}
-
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {!loading && !error && (
-        count > 0 ? (
-          <>
-            <p className="muted">
-              {count} {count === 1 ? 'student' : 'students'} selected
-            </p>
-
-            <StudentTable students={students} />
-          </>
-        ) : (
-          <p className="empty">
-            No students are listed for this confirmed drive.
+      <div className="confirmed-list">
+        <div className="confirmed-list-banner">
+          <span className="badge badge-confirmed">Confirmed</span>
+          <p className="confirmed-list-count">
+            {loading
+              ? 'Loading…'
+              : error
+                ? 'Unable to load list'
+                : `${count} ${count === 1 ? 'student' : 'students'} selected`}
           </p>
-        )
-      )}
+        </div>
+
+        {loading && (
+          <p className="muted" role="status">
+            Loading confirmed list…
+          </p>
+        )}
+
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+
+        {!loading && !error && (
+          count > 0 ? (
+            <StudentTable students={rows} />
+          ) : (
+            <p className="empty">
+              No students are listed for this confirmed drive.
+            </p>
+          )
+        )}
+      </div>
     </ModalShell>
   )
 }
