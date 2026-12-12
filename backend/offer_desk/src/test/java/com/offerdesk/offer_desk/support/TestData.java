@@ -1,7 +1,7 @@
 package com.offerdesk.offer_desk.support;
 
-import com.offerdesk.offer_desk.admin.AdminRole;
-import com.offerdesk.offer_desk.admin.AdminUser;
+import com.offerdesk.offer_desk.admin.domain.AdminRole;
+import com.offerdesk.offer_desk.admin.domain.AdminUser;
 
 public final class TestData {
 

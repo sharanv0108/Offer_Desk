@@ -53,11 +53,12 @@ Offer Desk/
 ├── backend/
 │   └── offer_desk/
 │       ├── src/main/java/com/offerdesk/offer_desk/
-│       │   ├── admin/          # Admin entity, role, repository, account service
-│       │   ├── auth/           # Login/refresh API, JWT security, refresh-token storage
-│       │   ├── common/         # API errors and global exception handling
-│       │   ├── config/         # Security configuration and development admin seed
-│       │   ├── drive/          # Company drive and student application APIs/services
+│       │   ├── admin/          # Admin domain, repository, services, admin API, seed
+│       │   ├── applications/   # Student application domain, repository, API DTOs, service
+│       │   ├── auth/           # Login/me API, JWT and refresh-token domain/repository/services
+│       │   ├── common/         # Global API exception handling
+│       │   ├── drives/         # Public drive API, drive domain/repository/DTOs/services
+│       │   ├── security/       # Security configuration, JWT filter and exception handling
 │       │   └── OfferDeskApplication.java
 │       ├── src/main/resources/application.properties
 │       ├── src/test/           # Integration and JWT tests, H2 test profile

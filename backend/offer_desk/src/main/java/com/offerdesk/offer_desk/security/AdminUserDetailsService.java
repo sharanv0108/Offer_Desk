@@ -1,7 +1,7 @@
 package com.offerdesk.offer_desk.security;
 
-import com.offerdesk.offer_desk.admin.AdminUser;
-import com.offerdesk.offer_desk.repository.AdminUserRepository;
+import com.offerdesk.offer_desk.admin.domain.AdminUser;
+import com.offerdesk.offer_desk.admin.repository.AdminUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
