@@ -2,7 +2,8 @@
 
 Offer Desk is a college placement-drive portal. The Spring Boot backend provides admin
 authentication, company-drive management, student applications, applicant curation, and finalized
-results. The React frontend remains a starter shell; this implementation is backend-only.
+results. The React frontend consumes these endpoints (public browsing plus the authenticated
+placement-officer flows).
 
 ## Implemented Features
 
@@ -153,9 +154,9 @@ The API starts at `http://localhost:8080`.
 |---|---|---|
 | `DB_USERNAME` | `root` | MySQL user |
 | `DB_PASSWORD` | none (required) | MySQL password |
-| `JWT_SECRET` | development secret | JWT signing secret; must be at least 32 characters |
-| `JWT_EXPIRATION_MINUTES` | `60` | Access-token lifetime |
-| `REFRESH_TOKEN_DAYS` | `7` | Refresh-token lifetime |
+| `JWT_SECRET` | development secret | Base64-encoded JWT signing secret; must decode to at least 32 bytes |
+| `JWT_EXPIRATION_MS` | `3600000` | Access-token lifetime in milliseconds |
+| `REFRESH_TOKEN_EXPIRATION_MS` | `604800000` | Refresh-token lifetime in milliseconds |
 | `ADMIN_SEED_ENABLED` | `true` | Create the default admin when the table is empty |
 | `ADMIN_USERNAME` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `Admin@12345` | Seeded admin password |
@@ -185,8 +186,9 @@ The API starts at `http://localhost:8080`.
 ### Backend entities
 
 - `AdminUser`: exactly ID, username, BCrypt password, and role.
-- `RefreshToken`: SHA-256 hash, expiry, and revocation state tied to an admin; refresh tokens are
-  returned in the JSON auth response and sent in the JSON refresh/logout request body.
+- `RefreshToken`: random UUID token and expiry tied to an admin; the row is deleted when the token
+  is used or on logout. Refresh tokens are returned in the JSON auth response and sent in the JSON
+  refresh/logout request body.
 - `CompanyDrive`: company/role information, eligibility data, application deadline, and finalization
   state.
 - `DriveApplication`: one student's application to one drive; unique per drive/email, with a service
@@ -265,7 +267,7 @@ Content-Type: application/json
 ```
 
 Returns a new access token and refresh token. Logout uses `POST /api/auth/logout` with the refresh
-token in the JSON body and revokes that token. The current access JWT remains valid until expiry;
+token in the JSON body and deletes that token. The current access JWT remains valid until expiry;
 it is not stored server-side.
 
 ### Error Responses
@@ -333,7 +335,18 @@ npm run preview
 
 The build output is created in `frontend/dist`.
 
-> The existing React shell is not connected to these endpoints in this backend-only change.
+### Connecting the frontend to the backend
+
+The Vite dev server proxies `/api` to `http://localhost:8080`, so start the backend first, then run
+`npm run dev` from `frontend/`. The browser calls the API same-origin and CORS is not involved.
+
+For a split deployment (frontend served from a different origin), set `VITE_API_URL` to the backend
+origin (no trailing slash), e.g. `VITE_API_URL=http://localhost:8080`, and add that origin to the
+backend's `CORS_ALLOWED_ORIGINS`. See `frontend/.env.example`.
+
+The frontend signs in with the seeded admin (`admin` / `Admin@12345`), stores the access and refresh
+tokens, and transparently refreshes the access token on a `401`. All admin screens call the
+`/api/admin/**` endpoints with a bearer token.
 
 ## Security Notes
 
@@ -349,5 +362,7 @@ The build output is created in `frontend/dist`.
 
 ## Frontend scope
 
-The frontend is unchanged in this backend implementation. It can later consume the public drive
-endpoints and the admin APIs described above.
+The React frontend consumes the public drive endpoints for browsing, drive details, applications,
+and finalized results, and the admin APIs for sign-in, drive creation, applicant management, and
+finalization. Session state is backed by the JWT access token with a rotating refresh token;
+`mockDrives.js` and the demo email-only sign-in have been removed.

@@ -138,7 +138,7 @@ class AuthControllerTest {
     @Test
     void invalidBearerTokenCannotAccessAdminProfile() throws Exception {
         List<String> invalidHeaders =
-                List.of("Bearer invalid", "bearer " + jwtService.generateToken(admin));
+                List.of("Bearer invalid", "bearer " + jwtService.generateToken(admin.getUsername()));
         for (String value : invalidHeaders) {
             mockMvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, value))
                     .andExpect(status().isUnauthorized());
@@ -171,6 +171,6 @@ class AuthControllerTest {
     }
 
     private String bearer() {
-        return "Bearer " + jwtService.generateToken(admin);
+        return "Bearer " + jwtService.generateToken(admin.getUsername());
     }
 }
