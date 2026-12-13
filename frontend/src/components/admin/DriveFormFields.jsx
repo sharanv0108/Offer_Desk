@@ -1,3 +1,4 @@
+import { DEPARTMENTS, filterDepartments } from '../../constants/departments.js'
 import { todayDate } from '../../utils/date.js'
 import DateField from '../common/DateField.jsx'
 import Field from '../common/Field.jsx'
@@ -7,9 +8,16 @@ export default function DriveFormFields({
   submitting = false,
   allowPastDeadline = false,
 }) {
-  const departmentsValue = Array.isArray(defaults.eligibleDepartments)
-    ? defaults.eligibleDepartments.join(', ')
-    : defaults.eligibleDepartments
+  const selectedDepartments = new Set(
+    filterDepartments(
+      Array.isArray(defaults.eligibleDepartments)
+        ? defaults.eligibleDepartments
+        : String(defaults.eligibleDepartments ?? '')
+            .split(/[\n,]+/)
+            .map((item) => item.trim())
+            .filter(Boolean),
+    ),
+  )
 
   const criteriaValue = Array.isArray(defaults.eligibilityCriteria)
     ? defaults.eligibilityCriteria.join('\n')
@@ -106,16 +114,22 @@ export default function DriveFormFields({
         </Field>
       </div>
 
-      <Field label="Eligible departments">
-        <textarea
-          name="eligibleDepartments"
-          defaultValue={departmentsValue}
-          rows={2}
-          placeholder="Computer Science, Information Technology"
-          disabled={submitting}
-          required
-        />
-      </Field>
+      <fieldset className="department-fieldset" disabled={submitting}>
+        <legend>Eligible departments</legend>
+        <div className="department-checkboxes">
+          {DEPARTMENTS.map((department) => (
+            <label key={department} className="department-check">
+              <input
+                type="checkbox"
+                name="eligibleDepartments"
+                value={department}
+                defaultChecked={selectedDepartments.has(department)}
+              />
+              <span>{department}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <Field label="Eligibility criteria">
         <textarea

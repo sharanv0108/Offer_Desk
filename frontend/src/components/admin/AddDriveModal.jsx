@@ -25,9 +25,18 @@ export default function AddDriveModal({ onClose }) {
     setError('')
 
     try {
-      const details = readForm(event.currentTarget)
+      const details = readForm(event.currentTarget, {
+        multi: ['eligibleDepartments'],
+      })
 
-      if (Object.values(details).some((value) => !value)) {
+      const { eligibleDepartments, eligibilityCriteria } =
+        parseDriveLists(details)
+
+      const scalarValues = Object.entries(details)
+        .filter(([key]) => key !== 'eligibleDepartments')
+        .map(([, value]) => value)
+
+      if (scalarValues.some((value) => !value)) {
         throw new Error('All drive fields are required.')
       }
 
@@ -41,7 +50,7 @@ export default function AddDriveModal({ onClose }) {
         throw new Error('Minimum CGPA must be between 0 and 10.')
       }
 
-      Object.assign(details, parseDriveLists(details))
+      Object.assign(details, { eligibleDepartments, eligibilityCriteria })
 
       setSubmitting(true)
 

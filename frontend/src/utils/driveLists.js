@@ -1,28 +1,29 @@
-export function parseDriveLists(details) {
-  const eligibleDepartments = details.eligibleDepartments
-    .split(/[\n,]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
+import { DEPARTMENTS, isDepartment } from '../constants/departments.js'
 
-  const eligibilityCriteria = details.eligibilityCriteria
+export function parseDriveLists(details) {
+  const eligibleDepartments = Array.isArray(details.eligibleDepartments)
+    ? details.eligibleDepartments.map((item) => String(item).trim()).filter(Boolean)
+    : String(details.eligibleDepartments ?? '')
+        .split(/[\n,]+/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+
+  const eligibilityCriteria = String(details.eligibilityCriteria ?? '')
     .split(/\n+/)
     .map((item) => item.trim())
     .filter(Boolean)
 
-  if (
-    eligibleDepartments.length === 0 ||
-    eligibleDepartments.length > 30
-  ) {
+  if (eligibleDepartments.length === 0) {
+    throw new Error('Select at least one eligible department.')
+  }
+
+  if (eligibleDepartments.some((item) => !isDepartment(item))) {
     throw new Error(
-      'Eligible departments must contain between 1 and 30 entries.',
+      `Eligible departments must be one of: ${DEPARTMENTS.join(', ')}.`,
     )
   }
 
-  if (eligibleDepartments.some((item) => item.length > 100)) {
-    throw new Error(
-      'Each entry in eligible departments must not exceed 100 characters.',
-    )
-  }
+  const uniqueDepartments = [...new Set(eligibleDepartments)]
 
   if (
     eligibilityCriteria.length === 0 ||
@@ -39,5 +40,8 @@ export function parseDriveLists(details) {
     )
   }
 
-  return { eligibleDepartments, eligibilityCriteria }
+  return {
+    eligibleDepartments: uniqueDepartments,
+    eligibilityCriteria,
+  }
 }

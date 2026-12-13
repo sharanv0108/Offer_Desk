@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { filterDepartments, isDepartment } from '../../constants/departments.js'
+import { useDrives } from '../../context/DrivesContext.js'
 import { ApiError } from '../../services/apiClient.js'
 import * as studentsApi from '../../services/studentsApi.js'
-import { useDrives } from '../../context/DrivesContext.js'
 import { hasDeadlinePassed } from '../../utils/date.js'
 import ModalShell from '../common/ModalShell.jsx'
 import DriveDetails from './DriveDetails.jsx'
@@ -50,6 +51,27 @@ export default function ApplicationModal({ drive, onClose }) {
 
     if (drive.finalized || hasDeadlinePassed(drive.applicationDeadline)) {
       setError('Applications are closed for this drive.')
+      return
+    }
+
+    if (!profile || !isDepartment(profile.department)) {
+      setError(
+        'Save a valid department (CSE, IT, ECE, EEE, Civil, or Mech) before applying.',
+      )
+      return
+    }
+
+    if (!String(profile.registerNumber ?? '').trim()) {
+      setError('Save your register number in Student Details before applying.')
+      return
+    }
+
+    const eligible = filterDepartments(drive.eligibleDepartments)
+
+    if (!eligible.includes(profile.department)) {
+      setError(
+        `Your department (${profile.department}) is not eligible for this drive.`,
+      )
       return
     }
 
@@ -110,8 +132,11 @@ export default function ApplicationModal({ drive, onClose }) {
 
           {profile && (
             <p className="muted">
-              Applying as {profile.studentName} ({profile.studentId}),{' '}
-              {profile.department}.
+              Applying as {profile.studentName} ({profile.studentId}
+              {profile.registerNumber
+                ? ` · Reg ${profile.registerNumber}`
+                : ''}
+              ), {profile.department}.
             </p>
           )}
 

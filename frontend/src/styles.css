@@ -577,8 +577,65 @@ select:disabled {
   min-height: 5.5rem;
 }
 
-.drive-form textarea[name='eligibleDepartments'] {
-  min-height: 4.25rem;
+.department-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.department-fieldset legend {
+  padding: 0;
+  margin-block-end: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.department-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.55rem 0.75rem;
+}
+
+.department-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.department-check input {
+  width: 1rem;
+  min-width: 1rem;
+  min-height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.department-check:has(input:checked) {
+  border-color: var(--color-primary);
+  color: var(--color-primary-strong);
+  background-color: var(--color-primary-soft);
+}
+
+.department-fieldset:disabled .department-check {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.select-input {
+  cursor: pointer;
 }
 
 /* Shared date field + calendar */
@@ -1111,12 +1168,13 @@ dt {
   text-align: start;
 }
 
-.student-directory .student-table {
-  width: max(100%, 64rem);
+.student-directory .student-table,
+.student-table-applicants .student-table {
+  width: max(100%, 58rem);
 }
 
 .student-table :is(th, td) {
-  padding: 0.7rem 0.85rem;
+  padding: 0.65rem 0.8rem;
   vertical-align: middle;
   text-align: start;
 }
@@ -1127,7 +1185,7 @@ dt {
   z-index: 1;
   color: var(--color-muted);
   background-color: var(--color-table-header);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1142,7 +1200,7 @@ dt {
 .student-table td {
   border-block-start: 1px solid var(--color-border);
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 550;
   white-space: nowrap;
 }
@@ -1162,13 +1220,23 @@ dt {
   font-variant-numeric: tabular-nums;
 }
 
+.student-table-id {
+  font-weight: 650;
+}
+
 .student-table-cgpa {
   font-weight: 650;
 }
 
+.student-table-dept {
+  font-weight: 650;
+  color: var(--color-primary-strong);
+}
+
 .student-table-name {
   white-space: normal;
-  min-width: 8.5rem;
+  min-width: 8rem;
+  max-width: 14rem;
   font-weight: 650;
 }
 
@@ -1179,12 +1247,23 @@ dt {
 }
 
 .student-table-resume a {
-  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-strong);
+  background-color: var(--color-surface);
+  font-weight: 700;
+  font-size: 0.8rem;
   text-decoration: none;
 }
 
 .student-table-resume a:hover {
-  text-decoration: underline;
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+  text-decoration: none;
 }
 
 .student-table-action {
@@ -1194,14 +1273,32 @@ dt {
   text-align: end;
 }
 
-.student-table .btn-danger {
+.student-table .btn-danger,
+.student-table-remove {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
-  min-width: 4.75rem;
-  min-height: 2.1rem;
-  padding: 0.32rem 0.8rem;
-  font-size: 0.84rem;
+  min-width: 0;
+  min-height: 1.9rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid rgb(180 35 24 / 28%);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
+  background-color: var(--color-danger-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.student-table-remove:hover:enabled,
+.student-table .btn-danger:hover:enabled {
+  filter: brightness(0.97);
+  border-color: var(--color-danger);
 }
 
 .student-table-edit {
@@ -1434,6 +1531,19 @@ main.container:has(.login-page) {
   display: grid;
   gap: 0.35rem;
   max-width: 40rem;
+}
+
+.page-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1rem;
+  max-width: none;
+}
+
+.page-intro-actions .btn {
+  flex: none;
 }
 
 .page-intro .muted {

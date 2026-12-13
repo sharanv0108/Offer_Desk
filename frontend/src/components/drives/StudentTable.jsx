@@ -1,3 +1,9 @@
+function formatCgpa(value) {
+  if (value == null || value === '') return '—'
+  const number = Number(value)
+  return Number.isFinite(number) ? number.toFixed(2) : String(value)
+}
+
 export default function StudentTable({
   students,
   applicantView = false,
@@ -6,7 +12,9 @@ export default function StudentTable({
   const canRemove = applicantView && typeof onRemove === 'function'
 
   return (
-    <div className="student-table-scroll">
+    <div
+      className={`student-table-scroll${applicantView ? ' student-table-applicants' : ''}`}
+    >
       <table
         className="student-table"
         aria-label={applicantView ? 'Applicants' : 'Confirmed students'}
@@ -14,25 +22,41 @@ export default function StudentTable({
         <thead>
           <tr>
             <th scope="col">Roll Number</th>
+            <th scope="col">Register Number</th>
             <th scope="col">Name</th>
             <th scope="col">Department</th>
 
             {applicantView && <th scope="col">CGPA</th>}
             {applicantView && <th scope="col">Phone</th>}
             {applicantView && <th scope="col">Resume</th>}
-            {canRemove && <th scope="col">Action</th>}
+            {canRemove && (
+              <th scope="col">
+                <span className="visually-hidden">Action</span>
+              </th>
+            )}
           </tr>
         </thead>
 
         <tbody>
           {students.map((student) => (
-            <tr key={applicantView ? student.id : student.key || student.studentId}>
-              <td>{student.studentId}</td>
+            <tr
+              key={
+                applicantView
+                  ? student.id
+                  : student.key || student.studentId
+              }
+            >
+              <td className="student-table-id">{student.studentId}</td>
+              <td className="student-table-muted">
+                {student.registerNumber || '—'}
+              </td>
               <td className="student-table-name">{student.studentName}</td>
-              <td>{student.department}</td>
+              <td className="student-table-dept">{student.department}</td>
 
               {applicantView && (
-                <td>{student.cgpa ?? 'Not provided'}</td>
+                <td className="student-table-cgpa">
+                  {formatCgpa(student.cgpa)}
+                </td>
               )}
 
               {applicantView && (
@@ -61,7 +85,7 @@ export default function StudentTable({
                 <td className="student-table-action">
                   <button
                     type="button"
-                    className="btn btn-danger"
+                    className="student-table-remove"
                     aria-label={`Remove ${student.studentName}`}
                     onClick={() => onRemove(student)}
                   >

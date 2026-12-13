@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
+import DepartmentSelect from '../components/common/DepartmentSelect.jsx'
 import Field from '../components/common/Field.jsx'
+import { isDepartment } from '../constants/departments.js'
 import { ApiError } from '../services/apiClient.js'
 import * as studentsApi from '../services/studentsApi.js'
 import { readForm } from '../utils/form.js'
@@ -8,6 +10,7 @@ import { readForm } from '../utils/form.js'
 const EMPTY_PROFILE = {
   studentName: '',
   studentId: '',
+  registerNumber: '',
   studentEmail: '',
   department: '',
   cgpa: '',
@@ -34,12 +37,12 @@ export default function StudentDetails() {
         setProfile({
           ...EMPTY_PROFILE,
           ...data,
+          registerNumber: data?.registerNumber ?? '',
           cgpa: data?.cgpa == null ? '' : String(data.cgpa),
         })
       })
       .catch((loadError) => {
         if (!active) return
-        // A missing profile simply starts the form empty.
         if (!(loadError instanceof ApiError && loadError.status === 404)) {
           setError(loadError?.message || 'Unable to load your profile.')
         }
@@ -70,6 +73,12 @@ export default function StudentDetails() {
         throw new Error('All profile fields are required.')
       }
 
+      if (!isDepartment(details.department)) {
+        throw new Error(
+          'Department must be CSE, IT, ECE, EEE, Civil, or Mech.',
+        )
+      }
+
       const cgpa = Number(details.cgpa)
 
       if (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10) {
@@ -79,6 +88,7 @@ export default function StudentDetails() {
       const saved = await studentsApi.saveProfile({
         studentName: details.studentName,
         studentId: details.studentId,
+        registerNumber: details.registerNumber,
         studentEmail: details.studentEmail,
         department: details.department,
         cgpa,
@@ -87,7 +97,9 @@ export default function StudentDetails() {
       })
 
       setProfile({
+        ...EMPTY_PROFILE,
         ...saved,
+        registerNumber: saved?.registerNumber ?? details.registerNumber,
         cgpa: saved?.cgpa == null ? '' : String(saved.cgpa),
       })
       setSuccess('Your details were saved. They will be used when you apply.')
@@ -141,6 +153,16 @@ export default function StudentDetails() {
         </div>
 
         <div className="form-row">
+          <Field label="Register Number">
+            <input
+              name="registerNumber"
+              defaultValue={profile.registerNumber}
+              maxLength={50}
+              disabled={submitting}
+              required
+            />
+          </Field>
+
           <Field label="Email">
             <input
               name="studentEmail"
@@ -151,19 +173,17 @@ export default function StudentDetails() {
               required
             />
           </Field>
-
-          <Field label="Department">
-            <input
-              name="department"
-              defaultValue={profile.department}
-              maxLength={100}
-              disabled={submitting}
-              required
-            />
-          </Field>
         </div>
 
         <div className="form-row">
+          <Field label="Department">
+            <DepartmentSelect
+              key={profile.department || 'empty'}
+              defaultValue={profile.department}
+              disabled={submitting}
+            />
+          </Field>
+
           <Field label="CGPA">
             <input
               name="cgpa"
@@ -176,7 +196,9 @@ export default function StudentDetails() {
               required
             />
           </Field>
+        </div>
 
+        <div className="form-row">
           <Field label="Phone">
             <input
               name="phone"
@@ -187,19 +209,19 @@ export default function StudentDetails() {
               required
             />
           </Field>
-        </div>
 
-        <Field label="Resume URL">
-          <input
-            name="resumeUrl"
-            type="url"
-            defaultValue={profile.resumeUrl}
-            maxLength={500}
-            placeholder="https://"
-            disabled={submitting}
-            required
-          />
-        </Field>
+          <Field label="Resume URL">
+            <input
+              name="resumeUrl"
+              type="url"
+              defaultValue={profile.resumeUrl}
+              maxLength={500}
+              placeholder="https://"
+              disabled={submitting}
+              required
+            />
+          </Field>
+        </div>
 
         {error && (
           <p className="error" role="alert">

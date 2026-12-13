@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { filterDepartments } from '../constants/departments.js'
 import { DrivesContext } from './DrivesContext.js'
 import * as api from '../services/drivesApi.js'
 import * as studentsApi from '../services/studentsApi.js'
+
+function normalizeDrive(drive) {
+  return {
+    ...drive,
+    eligibleDepartments: filterDepartments(drive.eligibleDepartments),
+  }
+}
 
 function getErrorMessage(error, fallback) {
   const fieldErrors = Object.entries(error?.fieldErrors ?? {})
@@ -34,7 +42,7 @@ export default function DrivesProvider({ children }) {
         const data = await api.listPublicDrives()
 
         if (active && requestId === latestRequest) {
-          setDrives(data)
+          setDrives(data.map(normalizeDrive))
           setError('')
         }
       } catch (error) {
