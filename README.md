@@ -16,9 +16,12 @@ placement-officer flows).
 - Development student account created automatically when no student username exists
 - Public company-drive listing and details
 - Student login and profile management
+- Admin student directory with login/account creation and profile editing
+- Unique register numbers, with roll and register numbers locked for student self-edits
+- Validated department catalog (`CSE`, `IT`, `ECE`, `EEE`, `Civil`, `Mech`)
 - Authenticated student applications with department, CGPA, and duplicate checks
 - Admin-only applicant review and removal before finalization
-- Public finalized applicant names and departments after officer approval
+- Public finalized applicant roll, register number, name, and department after officer approval
 - Integration tests for login, refresh rotation, eligibility, applicant curation, and publication
 
 ## Technology Stack
@@ -167,6 +170,7 @@ The API starts at `http://localhost:8080`.
 | `STUDENT_SEED_ENABLED` | `true` | Create the default student when no student account exists |
 | `STUDENT_USERNAME` | `student` | Seeded student username |
 | `STUDENT_PASSWORD` | `Student@12345` | Seeded student password |
+| `STUDENT_DEFAULT_PASSWORD` | `Student@12345` | Initial password for admin-created student accounts (minimum 8 characters) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed frontend origins |
 
 > The seed account is for local development only. Change its password and set a strong
@@ -181,27 +185,31 @@ The API starts at `http://localhost:8080`.
 2. **Publish a drive:** Admin creates a company drive with company and role details, location,
    compensation, deadline, minimum CGPA, eligible departments, and additional criteria.
 3. **Student discovery/application:** Students browse drives and details, maintain a profile with
-   name, roll number, college email, department, CGPA, phone, and resume URL, then apply using that
-   saved profile. The roll number is the student's student ID. The API validates deadline and
-   structured eligibility and prevents duplicate applications.
+   name, roll number, register number, college email, department, CGPA, phone, and resume URL, then
+   apply using that saved profile. The roll number is the student's student ID. The API validates
+   deadline and structured eligibility and prevents duplicate applications. Students cannot change
+   their roll or register number once set; the placement office can correct them through the admin
+   student directory.
 4. **Applicant curation:** Admin retrieves all applicant records by company-drive ID and can remove
    ineligible/unselected applicants while the list is still open.
 5. **Finalize and publish:** Admin finalizes a drive's remaining applicants. Finalization closes
    applications and applicant deletion; the public finalized-list endpoint becomes available.
-   Public results include only student name and department, not contact details, student ID, or
-   CGPA.
+   Public results include roll number, register number, student name, and department, but not email,
+   phone, CGPA, or resume.
 
 ### Backend entities
 
 - `AdminUser`: exactly ID, username, BCrypt password, and role.
 - `StudentUser`: student login username and BCrypt password hash.
-- `StudentProfile`: one profile per student, with unique email and roll number (`studentId`).
+- `StudentProfile`: one profile per student, with unique email, roll number (`studentId`), and
+  register number. Admin-created accounts start as a roll/register-only stub until the student
+  completes the remaining fields.
 - `RefreshToken`: random UUID token and expiry tied to either an admin or a student; the row is
   deleted when the token is used or on logout.
 - `CompanyDrive`: company/role information, eligibility data, application deadline, and finalization
-  state.
-- `DriveApplication`: one student's application to one drive; unique per drive/email, with a service
-  check for repeated student IDs as well.
+  state. Eligible departments are restricted to the catalog.
+- `DriveApplication`: one student's application to one drive, linked to the student account; unique
+  per drive/email, with service checks for repeated roll, register number, and account.
 
 ### API overview
 
@@ -216,8 +224,11 @@ The API starts at `http://localhost:8080`.
 | `GET` | `/api/companies/{companyId}/finalized-applicants` | Public, finalized drives only | Read approved public results |
 | `GET` | `/api/student/me` | Student | Read the current student account |
 | `GET` | `/api/student/profile` | Student | Read the saved profile |
-| `PUT` | `/api/student/profile` | Student | Create or update the saved profile |
+| `PUT` | `/api/student/profile` | Student | Create or update the saved profile (roll/register locked once set) |
 | `POST` | `/api/student/companies/{companyId}/apply` | Student | Apply using the saved profile |
+| `GET` | `/api/admin/students` | Admin | List complete profiles and pending student accounts |
+| `POST` | `/api/admin/students` | Admin | Create a roll/register account with an initial password |
+| `PUT` | `/api/admin/students/{studentId}` | Admin | Edit a student's full profile (including roll/register) |
 | `GET` | `/api/admin/companies` | Admin | List drives and applicant counts |
 | `POST` | `/api/admin/companies` | Admin | Create a company drive |
 | `PUT` | `/api/admin/companies/{companyId}` | Admin | Update a drive before it is finalized |
@@ -383,11 +394,15 @@ apply using the saved profile.
 
 For an existing database, run `backend/offer_desk/sql/student_auth_migration.sql` once before
 starting the updated backend. It adds `student_users` and extends the existing
-`admin_refresh_token` table without replacing existing admin token rows. JPA creates
-`student_profiles` on startup. Add student accounts with unique usernames and individually
-generated BCrypt password hashes, or use the development student seed (enabled by default, set
-`STUDENT_SEED_ENABLED=false` to disable it). The seed only creates an account when no student
-username matches; it does not create a profile, so the student completes details on first use.
+`admin_refresh_token` table without replacing existing admin token rows. When upgrading a database
+that already has the previous student-profile schema, also run
+`backend/offer_desk/sql/student_directory_migration.sql`; it adds register numbers and the
+application/account link, then backfills legacy rows.
+
+Student accounts can be created through `POST /api/admin/students`, which uses
+`STUDENT_DEFAULT_PASSWORD` (change it before shared deployments) and creates a roll/register profile
+stub. The development student seed only creates a login when no student username matches; it does
+not create a profile, so the student completes details on first use.
 
 ## Frontend scope
 

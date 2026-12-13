@@ -4,13 +4,17 @@ import com.offerdesk.offer_desk.applications.domain.DriveApplication;
 import com.offerdesk.offer_desk.applications.dto.ApplicationResponse;
 import com.offerdesk.offer_desk.applications.dto.StudentApplicationRequest;
 import com.offerdesk.offer_desk.applications.repository.DriveApplicationRepository;
+import com.offerdesk.offer_desk.common.BadRequestException;
 import com.offerdesk.offer_desk.common.ConflictException;
+import com.offerdesk.offer_desk.common.Department;
 import com.offerdesk.offer_desk.common.IneligibleException;
 import com.offerdesk.offer_desk.common.NotFoundException;
 import com.offerdesk.offer_desk.drives.domain.CompanyDrive;
 import com.offerdesk.offer_desk.drives.repository.CompanyDriveRepository;
+import com.offerdesk.offer_desk.students.domain.StudentUser;
 import java.time.LocalDate;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +28,8 @@ public class StudentApplicationService {
     private final ApplicationMapper applicationMapper;
 
     @Transactional
-    public ApplicationResponse apply(Long companyId, StudentApplicationRequest request) {
+    public ApplicationResponse apply(
+            Long companyId, StudentApplicationRequest request, StudentUser studentUser) {
         CompanyDrive drive = companyDriveRepository.findByIdForUpdate(companyId)
                 .orElseThrow(() -> new NotFoundException("Company drive not found"));
 
@@ -34,8 +39,13 @@ public class StudentApplicationService {
         if (LocalDate.now().isAfter(drive.getApplicationDeadline())) {
             throw new ConflictException("The application deadline has passed");
         }
+        Department applicantDepartment =
+                Department.parse(request.department())
+                        .orElseThrow(() -> new BadRequestException(Department.INVALID_MESSAGE));
         boolean eligibleDepartment = drive.getEligibleDepartments().stream()
-                .anyMatch(department -> department.equalsIgnoreCase(request.department().trim()));
+                .map(Department::parse)
+                .flatMap(Optional::stream)
+                .anyMatch(department -> department == applicantDepartment);
         if (!eligibleDepartment) {
             throw new IneligibleException(
                     "Your department does not meet this drive's eligibility requirements");
@@ -46,16 +56,20 @@ public class StudentApplicationService {
         }
         String email = request.studentEmail().trim().toLowerCase(Locale.ROOT);
         String studentId = request.studentId().trim().toLowerCase(Locale.ROOT);
-        if (driveApplicationRepository.existsDuplicate(companyId, email, studentId)) {
+        String registerNumber = request.registerNumber().trim().toLowerCase(Locale.ROOT);
+        if (driveApplicationRepository.existsDuplicate(
+                companyId, email, studentId, registerNumber, studentUser.getId())) {
             throw new ConflictException("An application already exists for this student");
         }
 
         DriveApplication application = new DriveApplication();
         application.setCompanyDrive(drive);
+        application.setStudentUser(studentUser);
         application.setStudentName(request.studentName().trim());
         application.setStudentEmail(email);
         application.setStudentId(request.studentId().trim());
-        application.setDepartment(request.department().trim());
+        application.setRegisterNumber(request.registerNumber().trim());
+        application.setDepartment(applicantDepartment.label());
         application.setCgpa(request.cgpa());
         application.setPhone(request.phone().trim());
         application.setResumeUrl(request.resumeUrl().trim());

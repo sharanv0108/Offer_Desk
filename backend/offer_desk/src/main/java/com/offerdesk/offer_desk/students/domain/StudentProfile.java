@@ -31,8 +31,11 @@ import org.hibernate.annotations.OnDeleteAction;
                     name = "uk_student_profiles_email",
                     columnNames = "student_email"),
             @UniqueConstraint(
+                    name = "uk_student_profiles_student_id",
+                    columnNames = "student_id"),
+            @UniqueConstraint(
                     name = "uk_student_profiles_register_number",
-                    columnNames = "student_id")
+                    columnNames = "register_number")
         })
 @Getter
 @Setter
@@ -53,19 +56,22 @@ public class StudentProfile {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private StudentUser studentUser;
 
-    @Column(name = "student_name", nullable = false, length = 150)
+    @Column(name = "student_name", length = 150)
     private String studentName;
 
-    @Column(name = "student_email", nullable = false, length = 254)
+    @Column(name = "student_email", length = 254)
     private String studentEmail;
 
     @Column(name = "student_id", nullable = false, length = 50)
     private String studentId;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "register_number", length = 50)
+    private String registerNumber;
+
+    @Column(length = 100)
     private String department;
 
-    @Column(nullable = false, precision = 4, scale = 2)
+    @Column(precision = 4, scale = 2)
     private BigDecimal cgpa;
 
     @Column(length = 20)

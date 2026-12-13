@@ -28,5 +28,8 @@ app.student.seed-enabled=${STUDENT_SEED_ENABLED:true}
 app.student.default-username=${STUDENT_USERNAME:student}
 app.student.default-password=${STUDENT_PASSWORD:Student@12345}
 
+# Admin-created student accounts use this initial password (must be at least 8 characters)
+app.admin.students.default-password=${STUDENT_DEFAULT_PASSWORD:Student@12345}
+
 # API client origins
 app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:5173}

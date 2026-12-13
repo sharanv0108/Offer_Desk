@@ -5,6 +5,7 @@ import com.offerdesk.offer_desk.applications.dto.ApplicationResponse;
 import com.offerdesk.offer_desk.applications.repository.DriveApplicationRepository;
 import com.offerdesk.offer_desk.applications.service.ApplicationMapper;
 import com.offerdesk.offer_desk.common.ConflictException;
+import com.offerdesk.offer_desk.common.Department;
 import com.offerdesk.offer_desk.common.NotFoundException;
 import com.offerdesk.offer_desk.drives.domain.CompanyDrive;
 import com.offerdesk.offer_desk.drives.dto.CompanyDriveRequest;
@@ -99,7 +100,11 @@ public class AdminDriveService {
         drive.setSalaryPackage(request.salaryPackage().trim());
         drive.setApplicationDeadline(request.applicationDeadline());
         drive.setMinimumCgpa(request.minimumCgpa());
-        drive.setEligibleDepartments(request.eligibleDepartments().stream().map(String::trim).distinct().toList());
+        drive.setEligibleDepartments(
+                request.eligibleDepartments().stream()
+                        .map(Department::canonical)
+                        .distinct()
+                        .toList());
         drive.setEligibilityCriteria(request.eligibilityCriteria().stream().map(String::trim).distinct().toList());
     }
 }

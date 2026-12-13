@@ -6,6 +6,7 @@ public record StudentProfileResponse(
         String studentName,
         String studentEmail,
         String studentId,
+        String registerNumber,
         String department,
         BigDecimal cgpa,
         String phone,

@@ -8,6 +8,8 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     Optional<StudentProfile> findByStudentUserUsernameIgnoreCase(String username);
 
+    Optional<StudentProfile> findByStudentUserId(Long studentUserId);
+
     boolean existsByStudentUserId(Long studentUserId);
 
     boolean existsByStudentEmailIgnoreCase(String studentEmail);
@@ -17,4 +19,8 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
     boolean existsByStudentIdIgnoreCase(String studentId);
 
     boolean existsByStudentIdIgnoreCaseAndIdNot(String studentId, Long id);
+
+    boolean existsByRegisterNumberIgnoreCase(String registerNumber);
+
+    boolean existsByRegisterNumberIgnoreCaseAndIdNot(String registerNumber, Long id);
 }

@@ -8,6 +8,7 @@ public record ApplicationResponse(
         String studentName,
         String studentEmail,
         String studentId,
+        String registerNumber,
         String department,
         BigDecimal cgpa,
         String phone,

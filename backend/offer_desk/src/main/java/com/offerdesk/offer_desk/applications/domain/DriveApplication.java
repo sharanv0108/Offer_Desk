@@ -1,6 +1,7 @@
 package com.offerdesk.offer_desk.applications.domain;
 
 import com.offerdesk.offer_desk.drives.domain.CompanyDrive;
+import com.offerdesk.offer_desk.students.domain.StudentUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -38,6 +39,10 @@ public class DriveApplication {
     @JoinColumn(name = "drive_id", nullable = false)
     private CompanyDrive companyDrive;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_user_id")
+    private StudentUser studentUser;
+
     @Column(name = "student_name", nullable = false, length = 150)
     private String studentName;
 
@@ -46,6 +51,9 @@ public class DriveApplication {
 
     @Column(name = "student_id", nullable = false, length = 50)
     private String studentId;
+
+    @Column(name = "register_number", length = 50)
+    private String registerNumber;
 
     @Column(nullable = false, length = 100)
     private String department;

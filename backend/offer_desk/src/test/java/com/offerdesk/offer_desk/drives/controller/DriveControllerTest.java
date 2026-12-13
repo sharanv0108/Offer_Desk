@@ -78,12 +78,13 @@ class DriveControllerTest {
         mockMvc.perform(get("/api/admin/companies/" + companyId + "/applications"))
                 .andExpect(status().isUnauthorized());
 
-        String alex = student("Alex Rivera", "alex@college.edu", "S100", "Computer Science");
+        String alex = student("Alex Rivera", "alex@college.edu", "S100", "CSE");
         apply(alex, companyId)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.studentEmail").value("alex@college.edu"));
+                .andExpect(jsonPath("$.studentEmail").value("alex@college.edu"))
+                .andExpect(jsonPath("$.registerNumber").value("REG-S100"));
 
-        String alexAgain = student("Alex Rivera", "ALEX@college.edu", "S200", "Computer Science");
+        String alexAgain = student("Alex Rivera", "ALEX@college.edu", "S200", "CSE");
         apply(alexAgain, companyId).andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/companies/" + companyId + "/finalized-applicants"))
@@ -114,7 +115,7 @@ class DriveControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        String morgan = student("Morgan Chen", "morgan@college.edu", "S300", "Computer Science");
+        String morgan = student("Morgan Chen", "morgan@college.edu", "S300", "CSE");
         apply(morgan, companyId).andExpect(status().isCreated());
 
         mockMvc.perform(
@@ -126,12 +127,13 @@ class DriveControllerTest {
         mockMvc.perform(get("/api/companies/" + companyId + "/finalized-applicants"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].studentName").value("Morgan Chen"))
-                .andExpect(jsonPath("$[0].department").value("Computer Science"))
+                .andExpect(jsonPath("$[0].registerNumber").value("REG-S300"))
+                .andExpect(jsonPath("$[0].department").value("CSE"))
                 .andExpect(jsonPath("$[0].studentEmail").doesNotExist())
                 .andExpect(jsonPath("$[0].studentId").value("S300"))
                 .andExpect(jsonPath("$[0].cgpa").doesNotExist());
 
-        String taylor = student("Taylor Park", "taylor@college.edu", "S400", "Computer Science");
+        String taylor = student("Taylor Park", "taylor@college.edu", "S400", "CSE");
         apply(taylor, companyId).andExpect(status().isConflict());
 
         mockMvc.perform(
@@ -150,7 +152,7 @@ class DriveControllerTest {
                 .andExpect(status().isCreated());
         Long companyId = companyDriveRepository.findAll().get(0).getId();
 
-        String jamie = student("Jamie Lee", "jamie@college.edu", "S500", "Mechanical Engineering");
+        String jamie = student("Jamie Lee", "jamie@college.edu", "S500", "Mech");
         apply(jamie, companyId).andExpect(status().isUnprocessableEntity());
     }
 
@@ -164,7 +166,7 @@ class DriveControllerTest {
                   "salaryPackage":"8 LPA",
                   "applicationDeadline":"%s",
                   "minimumCgpa":7.5,
-                  "eligibleDepartments":["Computer Science","Information Technology"],
+                  "eligibleDepartments":["CSE","IT"],
                   "eligibilityCriteria":["No active backlogs","Graduating in 2026"]
                 }
                 """
@@ -185,6 +187,7 @@ class DriveControllerTest {
                         .studentName(name)
                         .studentEmail(email)
                         .studentId(studentId)
+                        .registerNumber("REG-" + studentId)
                         .department(department)
                         .cgpa(new BigDecimal("8.20"))
                         .phone("9876543210")

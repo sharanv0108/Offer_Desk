@@ -145,6 +145,24 @@ class StudentControllerTest {
                 .andExpect(status().isConflict());
         saveProfileAs(otherToken, "Morgan Chen", "morgan@college.edu", "S101")
                 .andExpect(status().isConflict());
+        saveProfileAs(otherToken, "Morgan Chen", "morgan@college.edu", "S103", "REG-S101", "8.20")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void profileRollAndRegisterNumberCannotBeChanged() throws Exception {
+        saveProfile("Alex Rivera", "alex@college.edu", "8.20").andExpect(status().isOk());
+
+        saveProfileAs(studentToken, "Alex Rivera", "alex@college.edu", "S999", "8.20")
+                .andExpect(status().isBadRequest());
+        saveProfileAs(studentToken, "Alex Rivera", "alex@college.edu", "S101", "REG-S999", "8.20")
+                .andExpect(status().isBadRequest());
+
+        saveProfileAs(studentToken, "Alex R. Rivera", "alex.rivera@college.edu", "S101", "REG-S101", "8.60")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.studentName").value("Alex R. Rivera"))
+                .andExpect(jsonPath("$.department").value("CSE"))
+                .andExpect(jsonPath("$.registerNumber").value("REG-S101"));
     }
 
     @Test
@@ -160,7 +178,8 @@ class StudentControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.studentName").value("Alex Rivera"))
                 .andExpect(jsonPath("$.studentEmail").value("alex@college.edu"))
-                .andExpect(jsonPath("$.studentId").value("S101"));
+                .andExpect(jsonPath("$.studentId").value("S101"))
+                .andExpect(jsonPath("$.registerNumber").value("REG-S101"));
 
         // Applying twice to the same drive is refused
         apply(companyId).andExpect(status().isConflict());
@@ -306,17 +325,29 @@ class StudentControllerTest {
     private org.springframework.test.web.servlet.ResultActions saveProfileAs(
             String bearer, String name, String email, String studentId, String cgpa)
             throws Exception {
+        return saveProfileAs(bearer, name, email, studentId, "REG-" + studentId, cgpa);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions saveProfileAs(
+            String bearer,
+            String name,
+            String email,
+            String studentId,
+            String registerNumber,
+            String cgpa)
+            throws Exception {
         String body = """
                 {
                   "studentName":"%s",
                   "studentEmail":"%s",
                   "studentId":"%s",
-                  "department":"Computer Science",
+                  "registerNumber":"%s",
+                  "department":"CSE",
                   "cgpa":%s,
                   "phone":"9876543210",
                   "resumeUrl":"https://example.com/resume.pdf"
                 }
-                """.formatted(name, email, studentId, cgpa);
+                """.formatted(name, email, studentId, registerNumber, cgpa);
         return mockMvc.perform(
                 put("/api/student/profile")
                         .header(HttpHeaders.AUTHORIZATION, bearer)
@@ -349,7 +380,7 @@ class StudentControllerTest {
                   "salaryPackage":"8 LPA",
                   "applicationDeadline":"%s",
                   "minimumCgpa":7.5,
-                  "eligibleDepartments":["Computer Science","Information Technology"],
+                  "eligibleDepartments":["CSE","IT"],
                   "eligibilityCriteria":["No active backlogs"]
                 }
                 """

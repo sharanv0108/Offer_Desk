@@ -119,6 +119,9 @@ export default function StudentDetails() {
     )
   }
 
+  const rollLocked = Boolean(profile.studentId)
+  const registerLocked = Boolean(profile.registerNumber)
+
   return (
     <section className="stack" aria-labelledby="student-details-title">
       <div className="page-intro">
@@ -146,7 +149,14 @@ export default function StudentDetails() {
               name="studentId"
               defaultValue={profile.studentId}
               maxLength={50}
-              disabled={submitting}
+              disabled={!rollLocked && submitting}
+              readOnly={rollLocked}
+              aria-readonly={rollLocked}
+              title={
+                rollLocked
+                  ? 'Contact the placement office to change your roll number.'
+                  : undefined
+              }
               required
             />
           </Field>
@@ -158,7 +168,14 @@ export default function StudentDetails() {
               name="registerNumber"
               defaultValue={profile.registerNumber}
               maxLength={50}
-              disabled={submitting}
+              disabled={!registerLocked && submitting}
+              readOnly={registerLocked}
+              aria-readonly={registerLocked}
+              title={
+                registerLocked
+                  ? 'Contact the placement office to change your register number.'
+                  : undefined
+              }
               required
             />
           </Field>
@@ -174,6 +191,13 @@ export default function StudentDetails() {
             />
           </Field>
         </div>
+
+        {(rollLocked || registerLocked) && (
+          <p className="muted">
+            Roll and register numbers are locked once set. Contact the
+            placement office to correct them.
+          </p>
+        )}
 
         <div className="form-row">
           <Field label="Department">

@@ -14,6 +14,7 @@ public class ApplicationMapper {
                 application.getStudentName(),
                 application.getStudentEmail(),
                 application.getStudentId(),
+                application.getRegisterNumber(),
                 application.getDepartment(),
                 application.getCgpa(),
                 application.getPhone(),
@@ -24,6 +25,7 @@ public class ApplicationMapper {
     public FinalizedStudentResponse toFinalized(DriveApplication application) {
         return new FinalizedStudentResponse(
                 application.getStudentId(),
+                application.getRegisterNumber(),
                 application.getStudentName(),
                 application.getDepartment());
     }

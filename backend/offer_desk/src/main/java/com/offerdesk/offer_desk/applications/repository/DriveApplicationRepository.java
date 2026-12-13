@@ -12,15 +12,21 @@ public interface DriveApplicationRepository extends JpaRepository<DriveApplicati
     List<DriveApplication> findAllByCompanyDriveIdOrderByAppliedAtAsc(Long companyId);
     long countByCompanyDriveId(Long companyId);
 
+    List<DriveApplication> findAllByStudentUserId(Long studentUserId);
+
     @Query(
             """
             select (count(application) > 0) from DriveApplication application
             where application.companyDrive.id = :companyId
             and (lower(application.studentEmail) = lower(:email)
-                 or lower(application.studentId) = lower(:studentId))
+                 or lower(application.studentId) = lower(:studentId)
+                 or lower(application.registerNumber) = lower(:registerNumber)
+                 or application.studentUser.id = :studentUserId)
             """)
     boolean existsDuplicate(
             @Param("companyId") Long companyId,
             @Param("email") String email,
-            @Param("studentId") String studentId);
+            @Param("studentId") String studentId,
+            @Param("registerNumber") String registerNumber,
+            @Param("studentUserId") Long studentUserId);
 }

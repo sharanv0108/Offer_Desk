@@ -12,17 +12,19 @@ CREATE TABLE IF NOT EXISTS student_users (
 CREATE TABLE IF NOT EXISTS student_profiles (
     id BIGINT NOT NULL AUTO_INCREMENT,
     student_user_id BIGINT NOT NULL,
-    student_name VARCHAR(150) NOT NULL,
-    student_email VARCHAR(254) NOT NULL,
+    student_name VARCHAR(150) NULL,
+    student_email VARCHAR(254) NULL,
     student_id VARCHAR(50) NOT NULL,
-    department VARCHAR(100) NOT NULL,
-    cgpa DECIMAL(4, 2) NOT NULL,
+    register_number VARCHAR(50) NULL,
+    department VARCHAR(100) NULL,
+    cgpa DECIMAL(4, 2) NULL,
     phone VARCHAR(20) NULL,
     resume_url VARCHAR(500) NULL,
     PRIMARY KEY (id),
     CONSTRAINT uk_student_profiles_user UNIQUE (student_user_id),
     CONSTRAINT uk_student_profiles_email UNIQUE (student_email),
-    CONSTRAINT uk_student_profiles_register_number UNIQUE (student_id),
+    CONSTRAINT uk_student_profiles_student_id UNIQUE (student_id),
+    CONSTRAINT uk_student_profiles_register_number UNIQUE (register_number),
     CONSTRAINT fk_student_profiles_user
         FOREIGN KEY (student_user_id) REFERENCES student_users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -37,5 +39,7 @@ ALTER TABLE admin_refresh_token
         OR (admin_user_id IS NULL AND student_user_id IS NOT NULL)
     );
 
--- Student accounts must be created administratively with an individually generated BCrypt hash:
+-- Student accounts can be created administratively through POST /api/admin/students,
+-- which sets the configured initial password and creates a roll/register profile stub.
+-- If inserting manually, use an individually generated BCrypt hash:
 -- INSERT INTO student_users (username, password) VALUES ('unique-username', '<bcrypt-hash>');
