@@ -12,6 +12,7 @@ import com.offerdesk.offer_desk.admin.domain.AdminRole;
 import com.offerdesk.offer_desk.admin.domain.AdminUser;
 import com.offerdesk.offer_desk.admin.repository.AdminUserRepository;
 import com.offerdesk.offer_desk.admin.config.DataInitializer;
+import com.offerdesk.offer_desk.students.repository.StudentUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +28,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class DataInitializerTest {
 
     @Mock private AdminUserRepository adminUserRepository;
+    @Mock private StudentUserRepository studentUserRepository;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
     private final ApplicationArguments arguments = mock(ApplicationArguments.class);
@@ -35,10 +37,12 @@ class DataInitializerTest {
 
     @BeforeEach
     void setUp() {
-        dataInitializer = new DataInitializer(adminUserRepository, passwordEncoder);
+        dataInitializer =
+                new DataInitializer(adminUserRepository, studentUserRepository, passwordEncoder);
         ReflectionTestUtils.setField(dataInitializer, "seedEnabled", true);
         ReflectionTestUtils.setField(dataInitializer, "defaultUsername", "Admin.Officer");
         ReflectionTestUtils.setField(dataInitializer, "defaultPassword", "Admin@12345");
+        ReflectionTestUtils.setField(dataInitializer, "studentSeedEnabled", false);
     }
 
     @Test

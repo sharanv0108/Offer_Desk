@@ -1,28 +1,21 @@
-import { formatDate, hasDeadlinePassed } from '../../utils/date.js'
-
-function statusLabel(drive, closed) {
-  if (drive.finalized) return 'Confirmed'
-  if (closed) return 'Closed'
-  return 'Open'
-}
-
-function statusClass(drive, closed) {
-  if (drive.finalized) return 'badge badge-confirmed'
-  if (closed) return 'badge badge-closed'
-  return 'badge'
-}
+import { formatDate } from '../../utils/date.js'
+import {
+  driveStatus,
+  driveStatusClass,
+  driveStatusLabel,
+} from '../../utils/driveStatus.js'
 
 export default function DriveDetails({ drive, onApply }) {
   const deadline = formatDate(drive.applicationDeadline)
-  const closed = hasDeadlinePassed(drive.applicationDeadline)
+  const closed = driveStatus(drive) === 'closed'
   const canApply = typeof onApply === 'function'
   const cgpa = Number(drive.minimumCgpa).toFixed(2)
 
   return (
     <div className="drive-details">
       <div className="drive-details-banner">
-        <span className={statusClass(drive, closed)}>
-          {statusLabel(drive, closed)}
+        <span className={driveStatusClass(drive)}>
+          {driveStatusLabel(drive)}
         </span>
         <p className="drive-details-deadline muted">
           {drive.finalized

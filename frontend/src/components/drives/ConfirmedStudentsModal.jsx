@@ -1,17 +1,8 @@
 import { useDrives } from '../../context/DrivesContext.js'
 import useApplicants from '../../hooks/useApplicants.js'
-import { mergeStudentOverride } from '../../services/studentDirectory.js'
+import { uniqueStudents } from '../../utils/students.js'
 import ModalShell from '../common/ModalShell.jsx'
 import StudentTable from './StudentTable.jsx'
-
-function sortByRoll(students) {
-  return [...students].sort((left, right) =>
-    String(left.studentId).localeCompare(String(right.studentId), undefined, {
-      numeric: true,
-      sensitivity: 'base',
-    }),
-  )
-}
 
 export default function ConfirmedStudentsModal({ drive, onClose }) {
   const { getFinalizedApplicants } = useDrives()
@@ -22,9 +13,7 @@ export default function ConfirmedStudentsModal({ drive, onClose }) {
     'Unable to load the confirmed list.',
   )
 
-  const rows = sortByRoll(
-    students.map((student) => mergeStudentOverride(student)),
-  )
+  const rows = uniqueStudents(students)
   const count = rows.length
 
   return (

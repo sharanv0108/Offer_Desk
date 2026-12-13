@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 
-import EditStudentModal from '../components/admin/EditStudentModal.jsx'
 import { useDrives } from '../context/DrivesContext.js'
-import { uniqueStudents } from '../services/studentDirectory.js'
+import { uniqueStudents } from '../utils/students.js'
 
 export default function OfficerDetails() {
   const { drives, getApplicants } = useDrives()
@@ -10,7 +9,6 @@ export default function OfficerDetails() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [editing, setEditing] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -53,20 +51,6 @@ export default function OfficerDetails() {
     }
   }, [drives, getApplicants])
 
-  function handleSaved(updated) {
-    setRows((current) =>
-      current
-        .map((row) => (row.key === updated.key ? { ...row, ...updated } : row))
-        .sort((left, right) =>
-          String(left.studentId).localeCompare(
-            String(right.studentId),
-            undefined,
-            { numeric: true, sensitivity: 'base' },
-          ),
-        ),
-    )
-  }
-
   return (
     <section className="stack" aria-labelledby="officer-details-title">
       <div className="page-intro">
@@ -94,16 +78,12 @@ export default function OfficerDetails() {
             <thead>
               <tr>
                 <th scope="col">Roll Number</th>
-                <th scope="col">Register Number</th>
                 <th scope="col">Name</th>
                 <th scope="col">Email</th>
                 <th scope="col">Department</th>
                 <th scope="col">CGPA</th>
                 <th scope="col">Phone</th>
                 <th scope="col">Resume</th>
-                <th scope="col">
-                  <span className="visually-hidden">Action</span>
-                </th>
               </tr>
             </thead>
 
@@ -111,9 +91,6 @@ export default function OfficerDetails() {
               {rows.map((row) => (
                 <tr key={row.key}>
                   <td className="student-table-id">{row.studentId}</td>
-                  <td className="student-table-muted">
-                    {row.registerNumber || '—'}
-                  </td>
                   <td className="student-table-name">{row.studentName}</td>
                   <td className="student-table-email">{row.studentEmail}</td>
                   <td>{row.department}</td>
@@ -136,30 +113,11 @@ export default function OfficerDetails() {
                       <span className="student-table-muted">—</span>
                     )}
                   </td>
-                  <td className="student-table-action">
-                    <button
-                      type="button"
-                      className="student-table-edit"
-                      aria-label={`Edit ${row.studentName}`}
-                      onClick={() => setEditing(row)}
-                    >
-                      Edit
-                    </button>
-                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
-
-      {editing && (
-        <EditStudentModal
-          key={editing.key}
-          student={editing}
-          onClose={() => setEditing(null)}
-          onSaved={handleSaved}
-        />
       )}
     </section>
   )

@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 
 import { useAuth } from '../context/AuthContext.js'
 
-export default function ProtectedRoute({ children }) {
+export default function ProtectedRoute({ children, roles }) {
   const { user, checking } = useAuth()
   const location = useLocation()
 
@@ -22,6 +22,10 @@ export default function ProtectedRoute({ children }) {
         state={{ from: location.pathname }}
       />
     )
+  }
+
+  if (roles && !roles.includes(user.role)) {
+    return <Navigate to="/drives" replace />
   }
 
   return children

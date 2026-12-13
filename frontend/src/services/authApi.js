@@ -28,10 +28,6 @@ export async function login(username, password) {
     throw new Error('Authentication session changed.')
   }
 
-  if (data?.admin?.role !== 'ADMIN') {
-    throw new Error('A valid administrator account is required.')
-  }
-
   try {
     setSession(data)
   } catch (error) {

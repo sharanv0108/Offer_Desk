@@ -67,4 +67,10 @@ public class StudentProfile {
 
     @Column(nullable = false, precision = 4, scale = 2)
     private BigDecimal cgpa;
+
+    @Column(length = 20)
+    private String phone;
+
+    @Column(name = "resume_url", length = 500)
+    private String resumeUrl;
 }

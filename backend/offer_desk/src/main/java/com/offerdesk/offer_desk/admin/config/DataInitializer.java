@@ -3,6 +3,8 @@ package com.offerdesk.offer_desk.admin.config;
 import com.offerdesk.offer_desk.admin.domain.AdminRole;
 import com.offerdesk.offer_desk.admin.domain.AdminUser;
 import com.offerdesk.offer_desk.admin.repository.AdminUserRepository;
+import com.offerdesk.offer_desk.students.domain.StudentUser;
+import com.offerdesk.offer_desk.students.repository.StudentUserRepository;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DataInitializer implements ApplicationRunner {
 
     private final AdminUserRepository adminUserRepository;
+    private final StudentUserRepository studentUserRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${app.admin.seed-enabled:true}")
@@ -30,9 +33,23 @@ public class DataInitializer implements ApplicationRunner {
     @Value("${app.admin.default-password:Admin@12345}")
     private String defaultPassword;
 
+    @Value("${app.student.seed-enabled:true}")
+    private boolean studentSeedEnabled;
+
+    @Value("${app.student.default-username:student}")
+    private String studentUsername;
+
+    @Value("${app.student.default-password:Student@12345}")
+    private String studentPassword;
+
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        seedAdmin();
+        seedStudent();
+    }
+
+    private void seedAdmin() {
         if (!seedEnabled) {
             log.info("Default admin seeding is disabled");
             return;
@@ -61,5 +78,37 @@ public class DataInitializer implements ApplicationRunner {
         log.warn(
                 "Created development admin account '{}'. Change its password before deploying.",
                 admin.getUsername());
+    }
+
+    private void seedStudent() {
+        if (!studentSeedEnabled) {
+            log.info("Default student seeding is disabled");
+            return;
+        }
+
+        if (studentPassword == null || studentPassword.length() < 8) {
+            log.warn(
+                    "Default student was not created because app.student.default-password is"
+                            + " missing or shorter than 8 characters");
+            return;
+        }
+
+        String username = studentUsername.trim().toLowerCase(Locale.ROOT);
+
+        if (studentUserRepository.findByUsernameIgnoreCase(username).isPresent()) {
+            log.info("Student account '{}' already exists; skipping default student seed", username);
+            return;
+        }
+
+        StudentUser student =
+                StudentUser.builder()
+                        .username(username)
+                        .password(passwordEncoder.encode(studentPassword))
+                        .build();
+
+        studentUserRepository.save(student);
+        log.warn(
+                "Created development student account '{}'. Change its password before deploying.",
+                student.getUsername());
     }
 }

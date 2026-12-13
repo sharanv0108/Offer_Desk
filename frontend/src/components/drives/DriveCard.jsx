@@ -1,4 +1,9 @@
-import { formatDate, hasDeadlinePassed } from '../../utils/date.js'
+import { formatDate } from '../../utils/date.js'
+import {
+  driveStatus,
+  driveStatusClass,
+  driveStatusLabel,
+} from '../../utils/driveStatus.js'
 
 export default function DriveCard({
   drive,
@@ -7,20 +12,22 @@ export default function DriveCard({
   secondaryAction,
   onSecondary,
 }) {
-  const closed = hasDeadlinePassed(drive.applicationDeadline)
+  const status = driveStatus(drive)
   const showEdit =
     secondaryAction && typeof onSecondary === 'function'
 
-  let badge = <span className="badge">Open</span>
-  let meta = `Apply by ${formatDate(drive.applicationDeadline)}`
+  const badge = (
+    <span className={driveStatusClass(drive)}>
+      {driveStatusLabel(drive)}
+    </span>
+  )
 
-  if (drive.finalized) {
-    badge = <span className="badge badge-confirmed">Confirmed</span>
-    meta = 'Final list published'
-  } else if (closed) {
-    badge = <span className="badge badge-closed">Closed</span>
-    meta = `Closed on ${formatDate(drive.applicationDeadline)}`
-  }
+  const meta =
+    status === 'confirmed'
+      ? 'Final list published'
+      : status === 'closed'
+        ? `Closed on ${formatDate(drive.applicationDeadline)}`
+        : `Apply by ${formatDate(drive.applicationDeadline)}`
 
   return (
     <article className="card drive-card">

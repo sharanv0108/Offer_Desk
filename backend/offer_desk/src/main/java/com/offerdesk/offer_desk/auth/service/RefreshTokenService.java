@@ -3,14 +3,13 @@ package com.offerdesk.offer_desk.auth.service;
 import com.offerdesk.offer_desk.admin.domain.AdminUser;
 import com.offerdesk.offer_desk.auth.domain.RefreshToken;
 import com.offerdesk.offer_desk.auth.repository.RefreshTokenRepository;
+import com.offerdesk.offer_desk.common.UnauthorizedException;
 import com.offerdesk.offer_desk.students.domain.StudentUser;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 // Everything about the refresh token table: create, check, delete
 @Service
@@ -54,13 +53,9 @@ public class RefreshTokenService {
         RefreshToken refreshToken =
                 refreshTokenRepository
                         .findByTokenForUpdate(token)
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+                        .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
         if (refreshToken.getExpiryDate().isBefore(Instant.now())) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Refresh token expired, please log in again");
+            throw new UnauthorizedException("Refresh token expired, please log in again");
         }
         return refreshToken;
     }

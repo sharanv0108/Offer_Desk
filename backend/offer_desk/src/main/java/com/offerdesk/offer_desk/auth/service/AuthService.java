@@ -6,19 +6,18 @@ import com.offerdesk.offer_desk.auth.dto.request.LoginRequest;
 import com.offerdesk.offer_desk.auth.dto.response.AdminProfileResponse;
 import com.offerdesk.offer_desk.auth.dto.response.AuthResponse;
 import com.offerdesk.offer_desk.auth.domain.RefreshToken;
+import com.offerdesk.offer_desk.common.UnauthorizedException;
 import com.offerdesk.offer_desk.security.JwtService;
 import com.offerdesk.offer_desk.students.domain.StudentUser;
 import com.offerdesk.offer_desk.students.service.StudentService;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -95,7 +94,7 @@ public class AuthService {
                 studentService.account(student.getUsername()));
     }
 
-    private ResponseStatusException unauthorized() {
-        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+    private UnauthorizedException unauthorized() {
+        return new UnauthorizedException("Invalid username or password");
     }
 }

@@ -23,5 +23,10 @@ app.admin.seed-enabled=${ADMIN_SEED_ENABLED:true}
 app.admin.default-username=${ADMIN_USERNAME:admin}
 app.admin.default-password=${ADMIN_PASSWORD:Admin@12345}
 
+# Development student seed
+app.student.seed-enabled=${STUDENT_SEED_ENABLED:true}
+app.student.default-username=${STUDENT_USERNAME:student}
+app.student.default-password=${STUDENT_PASSWORD:Student@12345}
+
 # API client origins
 app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:5173}

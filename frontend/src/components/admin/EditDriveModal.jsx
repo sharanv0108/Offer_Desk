@@ -8,7 +8,7 @@ import ModalShell from '../common/ModalShell.jsx'
 import DriveFormFields from './DriveFormFields.jsx'
 
 export default function EditDriveModal({ drive, onClose }) {
-  const { updateDriveLocal } = useDrives()
+  const { updateDrive } = useDrives()
 
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
@@ -49,7 +49,7 @@ export default function EditDriveModal({ drive, onClose }) {
 
       setSubmitting(true)
 
-      const result = await updateDriveLocal(drive.id, details)
+      const result = await updateDrive(drive.id, details)
 
       if (!result.ok) {
         throw new Error(result.error || 'Unable to update drive.')
@@ -75,8 +75,7 @@ export default function EditDriveModal({ drive, onClose }) {
     >
       {saved ? (
         <p className="success" role="status">
-          Changes saved for this browser. They will sync when the server
-          update API is available.
+          Changes saved.
         </p>
       ) : (
         <form

@@ -7,4 +7,6 @@ public record StudentProfileResponse(
         String studentEmail,
         String studentId,
         String department,
-        BigDecimal cgpa) {}
+        BigDecimal cgpa,
+        String phone,
+        String resumeUrl) {}

@@ -312,7 +312,9 @@ class StudentControllerTest {
                   "studentEmail":"%s",
                   "studentId":"%s",
                   "department":"Computer Science",
-                  "cgpa":%s
+                  "cgpa":%s,
+                  "phone":"9876543210",
+                  "resumeUrl":"https://example.com/resume.pdf"
                 }
                 """.formatted(name, email, studentId, cgpa);
         return mockMvc.perform(

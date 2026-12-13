@@ -1,70 +1,51 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
-import { useAuth } from '../../context/AuthContext.js'
+import { ApiError } from '../../services/apiClient.js'
+import * as studentsApi from '../../services/studentsApi.js'
 import { useDrives } from '../../context/DrivesContext.js'
-import { saveStudentOverride, studentKey } from '../../services/studentDirectory.js'
-import {
-  getStudentProfile,
-  saveStudentProfile,
-} from '../../services/studentSession.js'
 import { hasDeadlinePassed } from '../../utils/date.js'
-import { readForm } from '../../utils/form.js'
 import ModalShell from '../common/ModalShell.jsx'
-import ApplicationForm from './ApplicationForm.jsx'
 import DriveDetails from './DriveDetails.jsx'
 
-const titles = {
-  form: 'Application Form',
-  success: 'Application Submitted',
-}
-
-function profileDraft(username, departments = []) {
-  const profile = getStudentProfile(username)
-  const departmentMatch = departments.find(
-    (department) =>
-      department.toLowerCase() === profile.department.toLowerCase(),
-  )
-
-  return {
-    ...profile,
-    department: departmentMatch ?? '',
-  }
-}
-
 export default function ApplicationModal({ drive, onClose }) {
-  const { user, isStudent } = useAuth()
-  const { registerStudent } = useDrives()
+  const { applyToDrive } = useDrives()
 
   const [step, setStep] = useState('details')
-  const [draft, setDraft] = useState(() =>
-    isStudent && user?.username
-      ? profileDraft(user.username, drive.eligibleDepartments)
-      : {},
-  )
+  const [profile, setProfile] = useState(null)
+  const [profileStatus, setProfileStatus] = useState('loading')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const submitted = useRef(false)
 
-  function handleBack(form) {
-    if (submitted.current) return
+  useEffect(() => {
+    let active = true
 
-    setDraft(Object.fromEntries(new FormData(form)))
-    setError('')
-    setStep('details')
-  }
+    studentsApi
+      .getProfile()
+      .then((data) => {
+        if (!active) return
+        setProfile(data)
+        setProfileStatus('ready')
+      })
+      .catch((loadError) => {
+        if (!active) return
 
-  function handleApply() {
-    if (isStudent && user?.username) {
-      setDraft(profileDraft(user.username, drive.eligibleDepartments))
+        if (loadError instanceof ApiError && loadError.status === 404) {
+          setProfileStatus('missing')
+        } else {
+          setProfileStatus('error')
+          setError(loadError?.message || 'Unable to load your profile.')
+        }
+      })
+
+    return () => {
+      active = false
     }
+  }, [])
 
-    setStep('form')
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-
+  async function handleApply() {
     if (submitted.current) return
 
     if (drive.finalized || hasDeadlinePassed(drive.applicationDeadline)) {
@@ -74,106 +55,79 @@ export default function ApplicationModal({ drive, onClose }) {
 
     submitted.current = true
     setError('')
+    setSubmitting(true)
 
     try {
-      const details = readForm(event.currentTarget)
-
-      if (Object.values(details).some((value) => !value)) {
-        throw new Error('All application fields are required.')
-      }
-
-      const cgpa = Number(details.cgpa)
-
-      if (
-        !Number.isFinite(cgpa) ||
-        cgpa < drive.minimumCgpa ||
-        cgpa > 10
-      ) {
-        throw new Error(
-          `CGPA must be between ${drive.minimumCgpa} and 10.`,
-        )
-      }
-
-      // Register number is frontend-only until the backend supports it.
-      const { registerNumber, ...application } = details
-      application.cgpa = cgpa
-
-      setSubmitting(true)
-
-      const result = await registerStudent(drive.id, application)
+      const result = await applyToDrive(drive.id)
 
       if (!result.ok) {
         throw new Error(result.error || 'Unable to submit application.')
       }
 
-      const profilePayload = {
-        ...details,
-        cgpa: String(cgpa),
-        registerNumber,
-      }
-
-      if (isStudent && user?.username) {
-        saveStudentProfile(user.username, profilePayload)
-      }
-
-      saveStudentOverride(studentKey(profilePayload), profilePayload)
-
       setStep('success')
-    } catch (error) {
+    } catch (submitError) {
       submitted.current = false
-      setError(error?.message || 'Unable to submit application.')
+      setError(submitError?.message || 'Unable to submit application.')
     } finally {
       setSubmitting(false)
     }
   }
 
+  const canApply = profileStatus === 'ready'
+
   return (
     <ModalShell
-      title={step === 'details' ? drive.role : titles[step]}
+      title={step === 'details' ? drive.role : 'Application Submitted'}
       subtitle={
         step === 'details'
           ? drive.companyName
           : `${drive.companyName} · ${drive.role}`
       }
-      wide={step === 'details' || step === 'form'}
+      wide={step === 'details'}
       focusKey={step}
       busy={submitting}
       onClose={onClose}
     >
       {step === 'details' && (
-        <DriveDetails
-          drive={drive}
-          onApply={handleApply}
-        />
-      )}
+        <>
+          <DriveDetails
+            drive={drive}
+            onApply={canApply ? handleApply : undefined}
+          />
 
-      {step === 'form' && (
-        <ApplicationForm
-          key={[
-            draft.studentName,
-            draft.studentId,
-            draft.registerNumber,
-            draft.studentEmail,
-            draft.department,
-            draft.cgpa,
-            draft.phone,
-            draft.resumeUrl,
-          ].join('|')}
-          draft={draft}
-          departments={drive.eligibleDepartments}
-          minimumCgpa={drive.minimumCgpa}
-          error={error}
-          submitting={submitting}
-          onBack={handleBack}
-          onSubmit={handleSubmit}
-        />
+          {profileStatus === 'loading' && (
+            <p className="muted" role="status">
+              Loading your profile…
+            </p>
+          )}
+
+          {profileStatus === 'missing' && (
+            <p className="error" role="alert">
+              Save your details before applying.{' '}
+              <Link to="/details">Complete your profile</Link>.
+            </p>
+          )}
+
+          {profile && (
+            <p className="muted">
+              Applying as {profile.studentName} ({profile.studentId}),{' '}
+              {profile.department}.
+            </p>
+          )}
+
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </>
       )}
 
       {step === 'success' && (
         <p className="success" role="status">
           Your application has been recorded successfully. Check the
-          confirmed list once the placement officer publishes the
-          final selections.
+          confirmed list once the placement officer publishes the final
+          selections.
         </p>
       )}
     </ModalShell>

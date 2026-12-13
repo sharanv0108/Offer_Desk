@@ -2,25 +2,21 @@ import { useRef, useState } from 'react'
 
 import { useDrives } from '../../context/DrivesContext.js'
 import useApplicants from '../../hooks/useApplicants.js'
-import { mergeStudentOverride } from '../../services/studentDirectory.js'
-import { formatDate, hasDeadlinePassed } from '../../utils/date.js'
+import { formatDate } from '../../utils/date.js'
+import {
+  driveStatus,
+  driveStatusClass,
+  driveStatusLabel,
+} from '../../utils/driveStatus.js'
+import { uniqueStudents } from '../../utils/students.js'
 import ModalShell from '../common/ModalShell.jsx'
 import StudentTable from '../drives/StudentTable.jsx'
-
-function sortByRoll(students) {
-  return [...students].sort((left, right) =>
-    String(left.studentId).localeCompare(String(right.studentId), undefined, {
-      numeric: true,
-      sensitivity: 'base',
-    }),
-  )
-}
 
 export default function RegisteredStudentsModal({ drive, onClose }) {
   const {
     getApplicants,
     removeStudent,
-    confirmDrive,
+    finalizeDrive,
   } = useDrives()
 
   const {
@@ -41,11 +37,9 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
 
   const actionLock = useRef(false)
 
-  const rows = sortByRoll(
-    students.map((student) => mergeStudentOverride(student)),
-  )
+  const rows = uniqueStudents(students)
   const count = rows.length
-  const closed = hasDeadlinePassed(drive.applicationDeadline)
+  const closed = driveStatus(drive) === 'closed'
   const removing = pending?.type === 'remove'
   const confirming = pending?.type === 'confirm'
 
@@ -74,7 +68,7 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
     try {
       const result = removing
         ? await removeStudent(drive.id, pending.student.id)
-        : await confirmDrive(drive.id)
+        : await finalizeDrive(drive.id)
 
       if (!result.ok) {
         throw new Error(result.error || 'Unable to complete the operation.')
@@ -122,7 +116,7 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
         <div className="applicants-panel">
           <p className="applicants-confirm-copy">
             {removing
-              ? `Remove ${pending.student.studentName} (Roll Number ${pending.student.studentId}${pending.student.registerNumber ? `, Register Number ${pending.student.registerNumber}` : ''}) from this drive?`
+              ? `Remove ${pending.student.studentName} (Roll Number ${pending.student.studentId}) from this drive?`
               : 'Publish the remaining applicants as the final confirmed list? This cannot be undone.'}
           </p>
 
@@ -162,8 +156,8 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
       ) : (
         <div className="applicants-panel">
           <div className="applicants-banner">
-            <span className={closed ? 'badge badge-closed' : 'badge'}>
-              {closed ? 'Closed' : 'Open'}
+            <span className={driveStatusClass(drive)}>
+              {driveStatusLabel(drive)}
             </span>
 
             <p className="applicants-banner-meta">

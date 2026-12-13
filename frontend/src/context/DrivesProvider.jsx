@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { DrivesContext } from './DrivesContext.js'
-import {
-  applyDriveOverlay,
-  setDriveOverlayEntry,
-} from '../services/driveOverlay.js'
 import * as api from '../services/drivesApi.js'
+import * as studentsApi from '../services/studentsApi.js'
 
 function getErrorMessage(error, fallback) {
   const fieldErrors = Object.entries(error?.fieldErrors ?? {})
@@ -37,14 +34,12 @@ export default function DrivesProvider({ children }) {
         const data = await api.listPublicDrives()
 
         if (active && requestId === latestRequest) {
-          setDrives(applyDriveOverlay(data))
+          setDrives(data)
           setError('')
         }
       } catch (error) {
         if (active && requestId === latestRequest) {
-          setError(
-            getErrorMessage(error, 'Unable to load drives.'),
-          )
+          setError(getErrorMessage(error, 'Unable to load drives.'))
         }
       } finally {
         if (active && requestId === latestRequest) {
@@ -87,55 +82,25 @@ export default function DrivesProvider({ children }) {
     }
   }
 
-  async function updateDriveLocal(driveId, details) {
-    try {
-      const existing = drives.find((drive) => drive.id === driveId)
-
-      if (!existing) {
-        return { ok: false, error: 'Drive not found.' }
-      }
-
-      if (existing.finalized) {
-        return {
-          ok: false,
-          error: 'Finalized drives cannot be edited.',
-        }
-      }
-
-      setDriveOverlayEntry(driveId, details)
-      setDrives((current) =>
-        current.map((drive) =>
-          drive.id === driveId ? { ...drive, ...details } : drive,
-        ),
-      )
-
-      return { ok: true }
-    } catch (error) {
-      return {
-        ok: false,
-        error: error?.message || 'Unable to update drive.',
-      }
-    }
-  }
-
   const value = {
     drives,
     loading,
     error,
     reload,
 
-    registerStudent: (driveId, student) =>
-      runMutation(() => api.applyToDrive(driveId, student)),
+    applyToDrive: (driveId) =>
+      runMutation(() => studentsApi.applyToDrive(driveId)),
 
     addDrive: (details) =>
       runMutation(() => api.createDrive(details)),
 
-    updateDriveLocal,
+    updateDrive: (driveId, details) =>
+      runMutation(() => api.updateDrive(driveId, details)),
 
     removeStudent: (driveId, applicationId) =>
       runMutation(() => api.removeApplicant(driveId, applicationId)),
 
-    confirmDrive: (driveId) =>
+    finalizeDrive: (driveId) =>
       runMutation(() => api.finalizeDrive(driveId)),
 
     getApplicants: api.listApplicants,

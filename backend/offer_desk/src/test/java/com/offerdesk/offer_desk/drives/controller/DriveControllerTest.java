@@ -187,6 +187,8 @@ class DriveControllerTest {
                         .studentId(studentId)
                         .department(department)
                         .cgpa(new BigDecimal("8.20"))
+                        .phone("9876543210")
+                        .resumeUrl("https://example.com/resume.pdf")
                         .build());
         return "Bearer " + jwtService.generateToken(user.getUsername());
     }

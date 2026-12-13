@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS student_profiles (
     student_id VARCHAR(50) NOT NULL,
     department VARCHAR(100) NOT NULL,
     cgpa DECIMAL(4, 2) NOT NULL,
+    phone VARCHAR(20) NULL,
+    resume_url VARCHAR(500) NULL,
     PRIMARY KEY (id),
     CONSTRAINT uk_student_profiles_user UNIQUE (student_user_id),
     CONSTRAINT uk_student_profiles_email UNIQUE (student_email),

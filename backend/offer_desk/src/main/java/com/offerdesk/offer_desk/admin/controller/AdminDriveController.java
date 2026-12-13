@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -35,6 +36,12 @@ public class AdminDriveController {
     @ResponseStatus(HttpStatus.CREATED)
     public CompanyDriveResponse createDrive(@Valid @RequestBody CompanyDriveRequest request) {
         return adminDriveService.createDrive(request);
+    }
+
+    @PutMapping("/{companyId}")
+    public CompanyDriveResponse updateDrive(
+            @PathVariable Long companyId, @Valid @RequestBody CompanyDriveRequest request) {
+        return adminDriveService.updateDrive(companyId, request);
     }
 
     @GetMapping("/{companyId}/applications")

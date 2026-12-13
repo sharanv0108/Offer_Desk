@@ -3,6 +3,10 @@ package com.offerdesk.offer_desk.students.service;
 import com.offerdesk.offer_desk.applications.dto.ApplicationResponse;
 import com.offerdesk.offer_desk.applications.dto.StudentApplicationRequest;
 import com.offerdesk.offer_desk.applications.service.StudentApplicationService;
+import com.offerdesk.offer_desk.common.BadRequestException;
+import com.offerdesk.offer_desk.common.ConflictException;
+import com.offerdesk.offer_desk.common.NotFoundException;
+import com.offerdesk.offer_desk.common.UnauthorizedException;
 import com.offerdesk.offer_desk.students.domain.StudentProfile;
 import com.offerdesk.offer_desk.students.domain.StudentUser;
 import com.offerdesk.offer_desk.students.dto.StudentAccountResponse;
@@ -13,10 +17,8 @@ import com.offerdesk.offer_desk.students.repository.StudentUserRepository;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -35,10 +37,7 @@ public class StudentService {
     public StudentAccountResponse account(String username) {
         StudentUser student =
                 findStudentByUsername(username)
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.UNAUTHORIZED, "Unknown student"));
+                        .orElseThrow(() -> new UnauthorizedException("Unknown student"));
         return new StudentAccountResponse(
                 student.getId(),
                 student.getUsername(),
@@ -51,20 +50,14 @@ public class StudentService {
         return studentProfileRepository
                 .findByStudentUserUsernameIgnoreCase(username)
                 .map(this::toResponse)
-                .orElseThrow(
-                        () ->
-                                new ResponseStatusException(
-                                        HttpStatus.NOT_FOUND, "Profile has not been created yet"));
+                .orElseThrow(() -> new NotFoundException("Profile has not been created yet"));
     }
 
     @Transactional
     public StudentProfileResponse saveProfile(String username, StudentProfileRequest request) {
         StudentUser student =
                 findStudentByUsername(username)
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.UNAUTHORIZED, "Unknown student"));
+                        .orElseThrow(() -> new UnauthorizedException("Unknown student"));
         StudentProfile profile =
                 studentProfileRepository
                         .findByStudentUserUsernameIgnoreCase(username)
@@ -88,8 +81,7 @@ public class StudentService {
                         : studentProfileRepository.existsByStudentIdIgnoreCaseAndIdNot(
                                 studentId, profile.getId());
         if (duplicateEmail || duplicateStudentId) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Email or register number is already in use");
+            throw new ConflictException("Email or register number is already in use");
         }
 
         profile.setStudentName(request.studentName().trim());
@@ -97,6 +89,8 @@ public class StudentService {
         profile.setStudentId(studentId);
         profile.setDepartment(request.department().trim());
         profile.setCgpa(request.cgpa());
+        profile.setPhone(request.phone().trim());
+        profile.setResumeUrl(request.resumeUrl().trim());
         return toResponse(studentProfileRepository.save(profile));
     }
 
@@ -107,12 +101,10 @@ public class StudentService {
                         .findByStudentUserUsernameIgnoreCase(username)
                         .orElseThrow(
                                 () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.BAD_REQUEST,
+                                        new BadRequestException(
                                                 "Please create your profile before applying"));
         if (isIncomplete(profile)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Please complete your profile before applying");
+            throw new BadRequestException("Please complete your profile before applying");
         }
 
         StudentApplicationRequest request =
@@ -121,7 +113,9 @@ public class StudentService {
                         profile.getStudentEmail(),
                         profile.getStudentId(),
                         profile.getDepartment(),
-                        profile.getCgpa());
+                        profile.getCgpa(),
+                        profile.getPhone(),
+                        profile.getResumeUrl());
         return studentApplicationService.apply(companyId, request);
     }
 
@@ -130,7 +124,9 @@ public class StudentService {
                 || isBlank(profile.getStudentEmail())
                 || isBlank(profile.getStudentId())
                 || isBlank(profile.getDepartment())
-                || profile.getCgpa() == null;
+                || profile.getCgpa() == null
+                || isBlank(profile.getPhone())
+                || isBlank(profile.getResumeUrl());
     }
 
     private boolean isBlank(String value) {
@@ -143,6 +139,8 @@ public class StudentService {
                 profile.getStudentEmail(),
                 profile.getStudentId(),
                 profile.getDepartment(),
-                profile.getCgpa());
+                profile.getCgpa(),
+                profile.getPhone(),
+                profile.getResumeUrl());
     }
 }

@@ -1,14 +1,9 @@
-import { mergeStudentOverride } from '../../services/studentDirectory.js'
-
 export default function StudentTable({
   students,
   applicantView = false,
   onRemove,
 }) {
   const canRemove = applicantView && typeof onRemove === 'function'
-  const rows = students.map((student) =>
-    student.key ? student : mergeStudentOverride(student),
-  )
 
   return (
     <div className="student-table-scroll">
@@ -19,27 +14,47 @@ export default function StudentTable({
         <thead>
           <tr>
             <th scope="col">Roll Number</th>
-            <th scope="col">Register Number</th>
             <th scope="col">Name</th>
             <th scope="col">Department</th>
 
             {applicantView && <th scope="col">CGPA</th>}
+            {applicantView && <th scope="col">Phone</th>}
+            {applicantView && <th scope="col">Resume</th>}
             {canRemove && <th scope="col">Action</th>}
           </tr>
         </thead>
 
         <tbody>
-          {rows.map((student) => (
+          {students.map((student) => (
             <tr key={applicantView ? student.id : student.key || student.studentId}>
               <td>{student.studentId}</td>
-              <td className="student-table-muted">
-                {student.registerNumber || '—'}
-              </td>
               <td className="student-table-name">{student.studentName}</td>
               <td>{student.department}</td>
 
               {applicantView && (
                 <td>{student.cgpa ?? 'Not provided'}</td>
+              )}
+
+              {applicantView && (
+                <td className="student-table-phone">
+                  {student.phone || '—'}
+                </td>
+              )}
+
+              {applicantView && (
+                <td className="student-table-resume">
+                  {student.resumeUrl ? (
+                    <a
+                      href={student.resumeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open
+                    </a>
+                  ) : (
+                    <span className="student-table-muted">—</span>
+                  )}
+                </td>
               )}
 
               {canRemove && (

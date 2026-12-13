@@ -7,14 +7,6 @@ export function listPublicDrives() {
   })
 }
 
-export function applyToDrive(companyId, application) {
-  return request(`/api/companies/${companyId}/applications`, {
-    method: 'POST',
-    body: application,
-    auth: false,
-  })
-}
-
 export function finalizedApplicants(companyId) {
   return request(
     `/api/companies/${companyId}/finalized-applicants`,
@@ -26,6 +18,13 @@ export function finalizedApplicants(companyId) {
 export function createDrive(drive) {
   return request('/api/admin/companies', {
     method: 'POST',
+    body: drive,
+  })
+}
+
+export function updateDrive(companyId, drive) {
+  return request(`/api/admin/companies/${companyId}`, {
+    method: 'PUT',
     body: drive,
   })
 }

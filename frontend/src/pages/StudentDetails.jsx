@@ -1,24 +1,57 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import Field from '../components/common/Field.jsx'
-import { useAuth } from '../context/AuthContext.js'
-import {
-  getStudentProfile,
-  saveStudentProfile,
-} from '../services/studentSession.js'
+import { ApiError } from '../services/apiClient.js'
+import * as studentsApi from '../services/studentsApi.js'
 import { readForm } from '../utils/form.js'
 
-export default function StudentDetails() {
-  const { user } = useAuth()
+const EMPTY_PROFILE = {
+  studentName: '',
+  studentId: '',
+  studentEmail: '',
+  department: '',
+  cgpa: '',
+  phone: '',
+  resumeUrl: '',
+}
 
-  const [profile, setProfile] = useState(() =>
-    getStudentProfile(user.username),
-  )
+export default function StudentDetails() {
+  const [profile, setProfile] = useState(EMPTY_PROFILE)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const submissionLock = useRef(false)
+
+  useEffect(() => {
+    let active = true
+
+    studentsApi
+      .getProfile()
+      .then((data) => {
+        if (!active) return
+        setProfile({
+          ...EMPTY_PROFILE,
+          ...data,
+          cgpa: data?.cgpa == null ? '' : String(data.cgpa),
+        })
+      })
+      .catch((loadError) => {
+        if (!active) return
+        // A missing profile simply starts the form empty.
+        if (!(loadError instanceof ApiError && loadError.status === 404)) {
+          setError(loadError?.message || 'Unable to load your profile.')
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -43,19 +76,35 @@ export default function StudentDetails() {
         throw new Error('CGPA must be between 0 and 10.')
       }
 
-      const saved = saveStudentProfile(user.username, {
-        ...details,
-        cgpa: String(cgpa),
+      const saved = await studentsApi.saveProfile({
+        studentName: details.studentName,
+        studentId: details.studentId,
+        studentEmail: details.studentEmail,
+        department: details.department,
+        cgpa,
+        phone: details.phone,
+        resumeUrl: details.resumeUrl,
       })
 
-      setProfile(saved)
-      setSuccess('Your details were saved. They will fill in when you apply.')
-    } catch (error) {
-      setError(error?.message || 'Unable to save details.')
+      setProfile({
+        ...saved,
+        cgpa: saved?.cgpa == null ? '' : String(saved.cgpa),
+      })
+      setSuccess('Your details were saved. They will be used when you apply.')
+    } catch (submitError) {
+      setError(submitError?.message || 'Unable to save details.')
     } finally {
       submissionLock.current = false
       setSubmitting(false)
     }
+  }
+
+  if (loading) {
+    return (
+      <p className="muted" role="status">
+        Loading your details…
+      </p>
+    )
   }
 
   return (
@@ -92,16 +141,6 @@ export default function StudentDetails() {
         </div>
 
         <div className="form-row">
-          <Field label="Register Number">
-            <input
-              name="registerNumber"
-              defaultValue={profile.registerNumber}
-              maxLength={50}
-              disabled={submitting}
-              required
-            />
-          </Field>
-
           <Field label="Email">
             <input
               name="studentEmail"
@@ -112,9 +151,7 @@ export default function StudentDetails() {
               required
             />
           </Field>
-        </div>
 
-        <div className="form-row">
           <Field label="Department">
             <input
               name="department"
@@ -124,7 +161,9 @@ export default function StudentDetails() {
               required
             />
           </Field>
+        </div>
 
+        <div className="form-row">
           <Field label="CGPA">
             <input
               name="cgpa"
@@ -137,9 +176,7 @@ export default function StudentDetails() {
               required
             />
           </Field>
-        </div>
 
-        <div className="form-row">
           <Field label="Phone">
             <input
               name="phone"
@@ -150,18 +187,19 @@ export default function StudentDetails() {
               required
             />
           </Field>
-
-          <Field label="Resume URL">
-            <input
-              name="resumeUrl"
-              type="url"
-              defaultValue={profile.resumeUrl}
-              maxLength={500}
-              disabled={submitting}
-              required
-            />
-          </Field>
         </div>
+
+        <Field label="Resume URL">
+          <input
+            name="resumeUrl"
+            type="url"
+            defaultValue={profile.resumeUrl}
+            maxLength={500}
+            placeholder="https://"
+            disabled={submitting}
+            required
+          />
+        </Field>
 
         {error && (
           <p className="error" role="alert">

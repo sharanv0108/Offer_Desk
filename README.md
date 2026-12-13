@@ -13,6 +13,7 @@ placement-officer flows).
 - Generic authentication errors that do not reveal whether a username exists
 - Protected admin profile endpoint and refresh-token logout
 - Development admin account created automatically when the database is empty
+- Development student account created automatically when no student username exists
 - Public company-drive listing and details
 - Student login and profile management
 - Authenticated student applications with department, CGPA, and duplicate checks
@@ -163,6 +164,9 @@ The API starts at `http://localhost:8080`.
 | `ADMIN_SEED_ENABLED` | `true` | Create the default admin when the table is empty |
 | `ADMIN_USERNAME` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `Admin@12345` | Seeded admin password |
+| `STUDENT_SEED_ENABLED` | `true` | Create the default student when no student account exists |
+| `STUDENT_USERNAME` | `student` | Seeded student username |
+| `STUDENT_PASSWORD` | `Student@12345` | Seeded student password |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed frontend origins |
 
 > The seed account is for local development only. Change its password and set a strong
@@ -177,8 +181,9 @@ The API starts at `http://localhost:8080`.
 2. **Publish a drive:** Admin creates a company drive with company and role details, location,
    compensation, deadline, minimum CGPA, eligible departments, and additional criteria.
 3. **Student discovery/application:** Students browse drives and details, maintain a profile with
-   college email, register number, department, and CGPA, then apply using that saved profile. The
-   API validates deadline and structured eligibility and prevents duplicate applications.
+   name, roll number, college email, department, CGPA, phone, and resume URL, then apply using that
+   saved profile. The roll number is the student's student ID. The API validates deadline and
+   structured eligibility and prevents duplicate applications.
 4. **Applicant curation:** Admin retrieves all applicant records by company-drive ID and can remove
    ineligible/unselected applicants while the list is still open.
 5. **Finalize and publish:** Admin finalizes a drive's remaining applicants. Finalization closes
@@ -190,7 +195,7 @@ The API starts at `http://localhost:8080`.
 
 - `AdminUser`: exactly ID, username, BCrypt password, and role.
 - `StudentUser`: student login username and BCrypt password hash.
-- `StudentProfile`: one profile per student, with unique email and register number.
+- `StudentProfile`: one profile per student, with unique email and roll number (`studentId`).
 - `RefreshToken`: random UUID token and expiry tied to either an admin or a student; the row is
   deleted when the token is used or on logout.
 - `CompanyDrive`: company/role information, eligibility data, application deadline, and finalization
@@ -215,6 +220,7 @@ The API starts at `http://localhost:8080`.
 | `POST` | `/api/student/companies/{companyId}/apply` | Student | Apply using the saved profile |
 | `GET` | `/api/admin/companies` | Admin | List drives and applicant counts |
 | `POST` | `/api/admin/companies` | Admin | Create a company drive |
+| `PUT` | `/api/admin/companies/{companyId}` | Admin | Update a drive before it is finalized |
 | `GET` | `/api/admin/companies/{companyId}/applications` | Admin | Read full applicant records for one drive |
 | `DELETE` | `/api/admin/companies/{companyId}/applications/{applicationId}` | Admin | Remove an applicant before finalization |
 | `POST` | `/api/admin/companies/{companyId}/finalize` | Admin | Close applications and publish the remaining applicants |
@@ -223,7 +229,7 @@ Admin requests use `Authorization: Bearer <accessToken>`. Validation failures re
 `application/problem+json`; duplicate applications and invalid state transitions return `409`,
 ineligible applications return `422`, and missing drives/applications return `404`.
 
-## Admin Authentication API
+## Authentication API
 
 ### Login
 
@@ -252,6 +258,11 @@ Successful response (`200 OK`):
   }
 }
 ```
+
+A student signs in through the same endpoint; the response contains a `student` object
+(`id`, `username`, `role`, `profileCreated`) instead of `admin`. The frontend stores the role so it
+can restore a student session through `/api/student/me` and an admin session through
+`/api/auth/me`.
 
 The refresh token is an opaque UUID stored in the shared refresh-token table. Refresh requests
 rotate the token, so a previously used refresh token cannot be reused. No cookies or server-side
@@ -351,9 +362,11 @@ For a split deployment (frontend served from a different origin), set `VITE_API_
 origin (no trailing slash), e.g. `VITE_API_URL=http://localhost:8080`, and add that origin to the
 backend's `CORS_ALLOWED_ORIGINS`. See `frontend/.env.example`.
 
-The frontend signs in with the seeded admin (`admin` / `Admin@12345`), stores the access and refresh
-tokens, and transparently refreshes the access token on a `401`. All admin screens call the
-`/api/admin/**` endpoints with a bearer token.
+The frontend supports both seeded accounts: the placement officer (`admin` / `Admin@12345`) and the
+student (`student` / `Student@12345`). It stores the access and refresh tokens for whichever role
+signed in and transparently refreshes the access token on a `401`. Admin screens call the
+`/api/admin/**` endpoints, while student screens call `/api/student/**` to manage the profile and
+apply using the saved profile.
 
 ## Security Notes
 
@@ -372,11 +385,14 @@ For an existing database, run `backend/offer_desk/sql/student_auth_migration.sql
 starting the updated backend. It adds `student_users` and extends the existing
 `admin_refresh_token` table without replacing existing admin token rows. JPA creates
 `student_profiles` on startup. Add student accounts with unique usernames and individually
-generated BCrypt password hashes; the reference demo seed is intentionally not installed.
+generated BCrypt password hashes, or use the development student seed (enabled by default, set
+`STUDENT_SEED_ENABLED=false` to disable it). The seed only creates an account when no student
+username matches; it does not create a profile, so the student completes details on first use.
 
 ## Frontend scope
 
 The React frontend consumes the public drive endpoints for browsing, drive details, applications,
-and finalized results, and the admin APIs for sign-in, drive creation, applicant management, and
-finalization. Session state is backed by the JWT access token with a rotating refresh token;
-`mockDrives.js` and the demo email-only sign-in have been removed.
+and finalized results; the student JWT endpoints for account/profile management and applying; and
+the admin APIs for sign-in, drive creation/editing, applicant management, and finalization. Session
+state is backed by the JWT access token with a rotating refresh token for both roles; browser-local
+student overrides and the demo email-only sign-in have been removed.
