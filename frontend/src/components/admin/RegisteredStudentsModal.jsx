@@ -2,9 +2,19 @@ import { useRef, useState } from 'react'
 
 import { useDrives } from '../../context/DrivesContext.js'
 import useApplicants from '../../hooks/useApplicants.js'
-import { formatDate } from '../../utils/date.js'
+import { mergeStudentOverride } from '../../services/studentDirectory.js'
+import { formatDate, hasDeadlinePassed } from '../../utils/date.js'
 import ModalShell from '../common/ModalShell.jsx'
 import StudentTable from '../drives/StudentTable.jsx'
+
+function sortByRoll(students) {
+  return [...students].sort((left, right) =>
+    String(left.studentId).localeCompare(String(right.studentId), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    }),
+  )
+}
 
 export default function RegisteredStudentsModal({ drive, onClose }) {
   const {
@@ -31,24 +41,14 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
 
   const actionLock = useRef(false)
 
-  const count = students.length
+  const rows = sortByRoll(
+    students.map((student) => mergeStudentOverride(student)),
+  )
+  const count = rows.length
+  const closed = hasDeadlinePassed(drive.applicationDeadline)
   const removing = pending?.type === 'remove'
+  const confirming = pending?.type === 'confirm'
 
-  const title = removing
-    ? 'Remove Applicant'
-    : pending
-      ? 'Confirm Final List'
-      : 'Applicants'
-
-  const actionLabel = removing
-    ? 'Remove Applicant'
-    : 'Confirm Final List'
-
-  const submittingLabel = removing
-    ? 'Removing…'
-    : 'Confirming…'
-
-  // Finalization and removal require an available, unfinalized list.
   const canManage =
     !loading &&
     !loadError &&
@@ -84,7 +84,6 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
         setNotice(
           `${pending.student.studentName} was removed from the applicant list.`,
         )
-
         setPending(null)
         reload()
       } else {
@@ -100,36 +99,40 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
     }
   }
 
+  const title = removing
+    ? 'Remove Applicant'
+    : confirming
+      ? 'Confirm Final List'
+      : drive.role
+
+  const subtitle = removing || confirming
+    ? `${drive.companyName} · ${drive.role}`
+    : drive.companyName
+
   return (
     <ModalShell
       title={title}
-      subtitle={`${drive.companyName} · ${drive.role}`}
+      subtitle={subtitle}
       wide
       focusKey={title}
       busy={submitting}
       onClose={onClose}
     >
-      {loadError && (
-        <p className="error" role="alert">
-          {loadError}
-        </p>
-      )}
-
-      {actionError && (
-        <p className="error" role="alert">
-          {actionError}
-        </p>
-      )}
-
       {pending ? (
-        <>
-          <p>
+        <div className="applicants-panel">
+          <p className="applicants-confirm-copy">
             {removing
-              ? `Remove ${pending.student.studentName} (Roll No. ${pending.student.studentId}) from this drive?`
-              : 'Publish the roll numbers, names and departments of all remaining applicants? The final list cannot be edited.'}
+              ? `Remove ${pending.student.studentName} (Roll Number ${pending.student.studentId}${pending.student.registerNumber ? `, Register Number ${pending.student.registerNumber}` : ''}) from this drive?`
+              : 'Publish the remaining applicants as the final confirmed list? This cannot be undone.'}
           </p>
 
-          <div className="actions">
+          {(actionError || loadError) && (
+            <p className="error" role="alert">
+              {actionError || loadError}
+            </p>
+          )}
+
+          <div className="applicants-footer">
             <button
               type="button"
               className="btn btn-secondary"
@@ -146,15 +149,49 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
               onClick={confirmAction}
               disabled={!canManage}
             >
-              {submitting ? submittingLabel : actionLabel}
+              {submitting
+                ? removing
+                  ? 'Removing…'
+                  : 'Confirming…'
+                : removing
+                  ? 'Remove'
+                  : 'Confirm Final List'}
             </button>
           </div>
-        </>
+        </div>
       ) : (
-        <>
+        <div className="applicants-panel">
+          <div className="applicants-banner">
+            <span className={closed ? 'badge badge-closed' : 'badge'}>
+              {closed ? 'Closed' : 'Open'}
+            </span>
+
+            <p className="applicants-banner-meta">
+              {loading
+                ? 'Loading…'
+                : `${count} ${count === 1 ? 'applicant' : 'applicants'}`}
+              {!loading && (
+                <>
+                  <span className="applicants-banner-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  {closed
+                    ? `Closed on ${formatDate(drive.applicationDeadline)}`
+                    : `Closes ${formatDate(drive.applicationDeadline)}`}
+                </>
+              )}
+            </p>
+          </div>
+
           {notice && (
             <p className="success" role="status">
               {notice}
+            </p>
+          )}
+
+          {(loadError || actionError) && (
+            <p className="error" role="alert">
+              {loadError || actionError}
             </p>
           )}
 
@@ -165,51 +202,41 @@ export default function RegisteredStudentsModal({ drive, onClose }) {
           )}
 
           {!loading && !loadError && (
-            <>
-              <p className="muted">
-                {count} {count === 1 ? 'applicant' : 'applicants'} ·{' '}
-                Applications close on{' '}
-                {formatDate(drive.applicationDeadline)}
+            count > 0 ? (
+              <StudentTable
+                students={rows}
+                applicantView
+                onRemove={
+                  canManage
+                    ? (student) =>
+                        selectAction({ type: 'remove', student })
+                    : undefined
+                }
+              />
+            ) : (
+              <p className="empty">
+                No applications have been received for this drive.
               </p>
-
-              {count > 0 ? (
-                <StudentTable
-                  students={students}
-                  applicantView
-                  onRemove={
-                    canManage
-                      ? (student) =>
-                          selectAction({ type: 'remove', student })
-                      : undefined
-                  }
-                />
-              ) : (
-                <p className="empty">
-                  No applications have been received for this drive.
-                </p>
-              )}
-            </>
+            )
           )}
 
-          <div className="stack">
+          <div className="applicants-footer">
             {!loading && !loadError && count === 0 && (
-              <p className="muted">
+              <p className="muted applicants-footer-note">
                 At least one applicant is required to confirm the final list.
               </p>
             )}
 
-            <div className="actions">
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={!canManage}
-                onClick={() => selectAction({ type: 'confirm' })}
-              >
-                Confirm Final List
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!canManage}
+              onClick={() => selectAction({ type: 'confirm' })}
+            >
+              Confirm Final List
+            </button>
           </div>
-        </>
+        </div>
       )}
     </ModalShell>
   )

@@ -1,16 +1,19 @@
 import { useState } from 'react'
-import { Link, useMatch, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../context/AuthContext.js'
+import BrandLogo from './BrandLogo.jsx'
 
 export default function Navbar() {
-  const { admin, checking, logout } = useAuth()
+  const { user, checking, logout } = useAuth()
 
   const navigate = useNavigate()
   const loginPage = useMatch('/login')
 
   const [error, setError] = useState('')
   const [signingOut, setSigningOut] = useState(false)
+
+  const brandTo = user ? '/drives' : '/'
 
   async function handleLogout() {
     if (signingOut) return
@@ -19,7 +22,6 @@ export default function Navbar() {
     setSigningOut(true)
 
     try {
-      // Local authentication is cleared before the server request finishes.
       const operation = logout()
       navigate('/')
 
@@ -39,12 +41,16 @@ export default function Navbar() {
     <header className="navbar">
       <div className="container stack">
         <nav className="spread" aria-label="Main navigation">
-          <Link to="/" className="brand">
-            Offer Desk
+          <Link to={brandTo} className="brand">
+            <BrandLogo />
+            <span className="brand-text">
+              <span className="brand-name">Offer Desk</span>
+              <span className="brand-tagline">Campus placements</span>
+            </span>
           </Link>
 
           {!loginPage && (
-            <>
+            <div className="nav-actions">
               {checking ? (
                 <span className="muted" role="status">
                   Verifying session…
@@ -53,24 +59,44 @@ export default function Navbar() {
                 <span className="muted" role="status">
                   Signing Out…
                 </span>
-              ) : admin ? (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={handleLogout}
-                >
-                  Sign Out
-                </button>
+              ) : user ? (
+                <>
+                  <NavLink
+                    to="/drives"
+                    className={({ isActive }) =>
+                      isActive ? 'nav-link nav-link-active' : 'nav-link'
+                    }
+                  >
+                    Drives
+                  </NavLink>
+
+                  <NavLink
+                    to="/details"
+                    className={({ isActive }) =>
+                      isActive ? 'nav-link nav-link-active' : 'nav-link'
+                    }
+                  >
+                    Details
+                  </NavLink>
+
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleLogout}
+                  >
+                    Sign Out
+                  </button>
+                </>
               ) : (
                 <Link to="/login" className="btn btn-primary">
                   Sign In
                 </Link>
               )}
-            </>
+            </div>
           )}
         </nav>
 
-        {error && !admin && !loginPage && (
+        {error && !user && !loginPage && (
           <p className="error" role="alert">
             {error}
           </p>
