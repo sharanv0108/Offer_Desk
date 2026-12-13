@@ -170,7 +170,6 @@ The API starts at `http://localhost:8080`.
 | `STUDENT_SEED_ENABLED` | `true` | Create the default student when no student account exists |
 | `STUDENT_USERNAME` | `student` | Seeded student username |
 | `STUDENT_PASSWORD` | `Student@12345` | Seeded student password |
-| `STUDENT_DEFAULT_PASSWORD` | `Student@12345` | Initial password for admin-created student accounts (minimum 8 characters) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed frontend origins |
 
 > The seed account is for local development only. Change its password and set a strong
@@ -186,10 +185,10 @@ The API starts at `http://localhost:8080`.
    compensation, deadline, minimum CGPA, eligible departments, and additional criteria.
 3. **Student discovery/application:** Students browse drives and details, maintain a profile with
    name, roll number, register number, college email, department, CGPA, phone, and resume URL, then
-   apply using that saved profile. The roll number is the student's student ID. The API validates
-   deadline and structured eligibility and prevents duplicate applications. Students cannot change
-   their roll or register number once set; the placement office can correct them through the admin
-   student directory.
+   apply using that saved profile. The roll number is the student's student ID. Student name and
+   roll number are stored in uppercase. The API validates deadline and structured eligibility and
+   prevents duplicate applications. Students cannot change their roll or register number once set;
+   the placement office can correct them through the admin student directory.
 4. **Applicant curation:** Admin retrieves all applicant records by company-drive ID and can remove
    ineligible/unselected applicants while the list is still open.
 5. **Finalize and publish:** Admin finalizes a drive's remaining applicants. Finalization closes
@@ -399,10 +398,11 @@ that already has the previous student-profile schema, also run
 `backend/offer_desk/sql/student_directory_migration.sql`; it adds register numbers and the
 application/account link, then backfills legacy rows.
 
-Student accounts can be created through `POST /api/admin/students`, which uses
-`STUDENT_DEFAULT_PASSWORD` (change it before shared deployments) and creates a roll/register profile
-stub. The development student seed only creates a login when no student username matches; it does
-not create a profile, so the student completes details on first use.
+Student accounts can be created through `POST /api/admin/students`, which sets the login username
+to the roll number and the password to the register number, and creates a roll/register profile
+stub. Editing a student's roll or register number updates the login credentials to match. The
+development student seed only creates a login when no student username matches; it does not create
+a profile, so the student completes details on first use.
 
 ## Frontend scope
 

@@ -7,6 +7,7 @@ import com.offerdesk.offer_desk.common.BadRequestException;
 import com.offerdesk.offer_desk.common.ConflictException;
 import com.offerdesk.offer_desk.common.Department;
 import com.offerdesk.offer_desk.common.NotFoundException;
+import com.offerdesk.offer_desk.common.TextNormalizer;
 import com.offerdesk.offer_desk.common.UnauthorizedException;
 import com.offerdesk.offer_desk.students.domain.StudentProfile;
 import com.offerdesk.offer_desk.students.domain.StudentUser;
@@ -71,7 +72,7 @@ public class StudentService {
                                     return created;
                                 });
         String email = request.studentEmail().trim().toLowerCase(Locale.ROOT);
-        String studentId = request.studentId().trim();
+        String studentId = TextNormalizer.upper(request.studentId());
         String registerNumber = request.registerNumber().trim();
 
         // Roll and register numbers are locked once the placement office or the student sets them.
@@ -110,7 +111,7 @@ public class StudentService {
                     "Email, roll number, or register number is already in use");
         }
 
-        profile.setStudentName(request.studentName().trim());
+        profile.setStudentName(TextNormalizer.upper(request.studentName()));
         profile.setStudentEmail(email);
         profile.setStudentId(studentId);
         profile.setRegisterNumber(registerNumber);

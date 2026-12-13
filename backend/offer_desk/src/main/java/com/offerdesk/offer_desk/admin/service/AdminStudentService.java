@@ -9,6 +9,7 @@ import com.offerdesk.offer_desk.common.BadRequestException;
 import com.offerdesk.offer_desk.common.ConflictException;
 import com.offerdesk.offer_desk.common.Department;
 import com.offerdesk.offer_desk.common.NotFoundException;
+import com.offerdesk.offer_desk.common.TextNormalizer;
 import com.offerdesk.offer_desk.students.domain.StudentProfile;
 import com.offerdesk.offer_desk.students.domain.StudentUser;
 import com.offerdesk.offer_desk.students.dto.StudentProfileRequest;
@@ -22,7 +23,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,9 +36,6 @@ public class AdminStudentService {
     private final AdminUserRepository adminUserRepository;
     private final DriveApplicationRepository driveApplicationRepository;
     private final PasswordEncoder passwordEncoder;
-
-    @Value("${app.admin.students.default-password:Student@12345}")
-    private String defaultPassword;
 
     @Transactional(readOnly = true)
     public List<AdminStudentResponse> listStudents() {
@@ -62,7 +59,7 @@ public class AdminStudentService {
 
     @Transactional
     public AdminStudentResponse create(AdminStudentCreateRequest request) {
-        String studentId = request.studentId().trim();
+        String studentId = TextNormalizer.upper(request.studentId());
         String registerNumber = request.registerNumber().trim();
         if (studentId.isEmpty() || registerNumber.isEmpty()) {
             throw new BadRequestException("Roll number and register number are required");
@@ -85,10 +82,14 @@ public class AdminStudentService {
                     studentUserRepository.save(
                             StudentUser.builder()
                                     .username(username)
-                                    .password(encodedDefaultPassword())
+                                    .password(passwordEncoder.encode(registerNumber))
                                     .build());
         } else if (studentProfileRepository.existsByStudentUserId(user.getId())) {
             throw new ConflictException("Student already exists");
+        } else {
+            // Linked account without a profile: login credentials follow roll/register numbers.
+            user.setPassword(passwordEncoder.encode(registerNumber));
+            user = studentUserRepository.save(user);
         }
 
         StudentProfile profile = new StudentProfile();
@@ -115,7 +116,7 @@ public class AdminStudentService {
                                 });
 
         String email = request.studentEmail().trim().toLowerCase(Locale.ROOT);
-        String studentId = request.studentId().trim();
+        String studentId = TextNormalizer.upper(request.studentId());
         String registerNumber = request.registerNumber().trim();
 
         boolean duplicateEmail =
@@ -138,7 +139,33 @@ public class AdminStudentService {
                     "Email, roll number, or register number is already in use");
         }
 
-        profile.setStudentName(request.studentName().trim());
+        String newUsername = studentId.toLowerCase(Locale.ROOT);
+        boolean usernameChanged = !newUsername.equalsIgnoreCase(user.getUsername());
+        boolean registerNumberChanged =
+                !registerNumber.equalsIgnoreCase(profile.getRegisterNumber());
+        if (usernameChanged) {
+            if (adminUserRepository.findByUsernameIgnoreCase(newUsername).isPresent()) {
+                throw new ConflictException("Username is already in use by an admin account");
+            }
+            Long currentUserId = user.getId();
+            boolean takenByAnotherStudent =
+                    studentUserRepository
+                            .findByUsernameIgnoreCase(newUsername)
+                            .filter(other -> !other.getId().equals(currentUserId))
+                            .isPresent();
+            if (takenByAnotherStudent) {
+                throw new ConflictException("Roll number is already in use");
+            }
+            user.setUsername(newUsername);
+        }
+        if (registerNumberChanged) {
+            user.setPassword(passwordEncoder.encode(registerNumber));
+        }
+        if (usernameChanged || registerNumberChanged) {
+            studentUserRepository.save(user);
+        }
+
+        profile.setStudentName(TextNormalizer.upper(request.studentName()));
         profile.setStudentEmail(email);
         profile.setStudentId(studentId);
         profile.setRegisterNumber(registerNumber);
@@ -160,9 +187,9 @@ public class AdminStudentService {
             if (application.getCompanyDrive().isFinalized()) {
                 continue;
             }
-            application.setStudentName(profile.getStudentName());
+            application.setStudentName(TextNormalizer.upper(profile.getStudentName()));
             application.setStudentEmail(profile.getStudentEmail());
-            application.setStudentId(profile.getStudentId());
+            application.setStudentId(TextNormalizer.upper(profile.getStudentId()));
             application.setRegisterNumber(profile.getRegisterNumber());
             application.setDepartment(profile.getDepartment());
             application.setCgpa(profile.getCgpa());
@@ -173,14 +200,6 @@ public class AdminStudentService {
         if (!changed.isEmpty()) {
             driveApplicationRepository.saveAll(changed);
         }
-    }
-
-    private String encodedDefaultPassword() {
-        if (defaultPassword == null || defaultPassword.length() < 8) {
-            throw new IllegalStateException(
-                    "app.admin.students.default-password must be at least 8 characters");
-        }
-        return passwordEncoder.encode(defaultPassword);
     }
 
     private AdminStudentResponse toResponse(StudentUser user, StudentProfile profile) {

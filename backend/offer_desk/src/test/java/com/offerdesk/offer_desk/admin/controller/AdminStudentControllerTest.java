@@ -111,7 +111,7 @@ class AdminStudentControllerTest {
         StudentUser user =
                 studentUserRepository.findById(studentUserId.longValue()).orElseThrow();
         assertThat(user.getUsername()).isEqualTo("s200");
-        assertThat(passwordEncoder.matches(DEFAULT_STUDENT_PASSWORD, user.getPassword())).isTrue();
+        assertThat(passwordEncoder.matches("REG-S200", user.getPassword())).isTrue();
         assertThat(studentProfileRepository.findByStudentUserId(user.getId()))
                 .get()
                 .extracting(StudentProfile::getStudentId)
@@ -120,9 +120,15 @@ class AdminStudentControllerTest {
         mockMvc.perform(
                         post("/api/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(TestData.loginBody("s200", DEFAULT_STUDENT_PASSWORD)))
+                                .content(TestData.loginBody("s200", "REG-S200")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.student.profileCreated").value(false));
+
+        mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(TestData.loginBody("s200", DEFAULT_STUDENT_PASSWORD)))
+                .andExpect(status().isUnauthorized());
 
         String studentToken = "Bearer " + jwtService.generateToken("s200");
         mockMvc.perform(
@@ -168,6 +174,124 @@ class AdminStudentControllerTest {
 
         assertThat(studentUserRepository.count()).isEqualTo(1);
         assertThat(studentProfileRepository.findByStudentUserId(existing.getId())).isPresent();
+
+        StudentUser linked = studentUserRepository.findById(existing.getId()).orElseThrow();
+        assertThat(passwordEncoder.matches("REG-S400", linked.getPassword())).isTrue();
+
+        mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(TestData.loginBody("s400", "REG-S400")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void updatingRegisterNumberUpdatesTheLoginPassword() throws Exception {
+        StudentUser user = saveStudent("S600", "REG-S600", "Alex Rivera", "alex@college.edu");
+
+        mockMvc.perform(
+                        put("/api/admin/students/" + user.getId())
+                                .header(HttpHeaders.AUTHORIZATION, adminToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        profileBody(
+                                                "Alex Rivera",
+                                                "alex@college.edu",
+                                                "S600",
+                                                "REG-S601",
+                                                "CSE",
+                                                "8.20",
+                                                "9876543210",
+                                                "https://example.com/resume.pdf")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registerNumber").value("REG-S601"));
+
+        mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(TestData.loginBody("s600", "REG-S601")))
+                .andExpect(status().isOk());
+        mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(TestData.loginBody("s600", "REG-S600")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updatingRollNumberRenamesTheLoginUsername() throws Exception {
+        createStudent("S700", "REG-S700").andExpect(status().isCreated());
+        StudentUser user =
+                studentUserRepository.findByUsernameIgnoreCase("s700").orElseThrow();
+
+        mockMvc.perform(
+                        put("/api/admin/students/" + user.getId())
+                                .header(HttpHeaders.AUTHORIZATION, adminToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        profileBody(
+                                                "Alex Rivera",
+                                                "alex@college.edu",
+                                                "S701",
+                                                "REG-S700",
+                                                "CSE",
+                                                "8.20",
+                                                "9876543210",
+                                                "https://example.com/resume.pdf")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.studentId").value("S701"));
+
+        StudentUser renamed = studentUserRepository.findById(user.getId()).orElseThrow();
+        assertThat(renamed.getUsername()).isEqualTo("s701");
+
+        mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(TestData.loginBody("s701", "REG-S700")))
+                .andExpect(status().isOk());
+        mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(TestData.loginBody("s700", "REG-S700")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updatingRollNumberRejectsUsernameCollisions() throws Exception {
+        StudentUser user = saveStudent("S800", "REG-S800", "Alex Rivera", "alex@college.edu");
+        saveStudent("S801", "REG-S801", "Morgan Chen", "morgan@college.edu");
+
+        mockMvc.perform(
+                        put("/api/admin/students/" + user.getId())
+                                .header(HttpHeaders.AUTHORIZATION, adminToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        profileBody(
+                                                "Alex Rivera",
+                                                "alex@college.edu",
+                                                "S801",
+                                                "REG-S800",
+                                                "CSE",
+                                                "8.20",
+                                                "9876543210",
+                                                "https://example.com/resume.pdf")))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(
+                        put("/api/admin/students/" + user.getId())
+                                .header(HttpHeaders.AUTHORIZATION, adminToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        profileBody(
+                                                "Alex Rivera",
+                                                "alex@college.edu",
+                                                TestData.USERNAME,
+                                                "REG-S800",
+                                                "CSE",
+                                                "8.20",
+                                                "9876543210",
+                                                "https://example.com/resume.pdf")))
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -193,7 +317,7 @@ class AdminStudentControllerTest {
                                                 "9999999999",
                                                 "https://example.com/new.pdf")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.studentName").value("New Name"))
+                .andExpect(jsonPath("$.studentName").value("NEW NAME"))
                 .andExpect(jsonPath("$.department").value("IT"))
                 .andExpect(jsonPath("$.registerNumber").value("REG-S101"));
 
@@ -202,7 +326,7 @@ class AdminStudentControllerTest {
         DriveApplication updatedFinalized =
                 driveApplicationRepository.findById(finalizedApplication.getId()).orElseThrow();
 
-        assertThat(updatedOpen.getStudentName()).isEqualTo("New Name");
+        assertThat(updatedOpen.getStudentName()).isEqualTo("NEW NAME");
         assertThat(updatedOpen.getStudentEmail()).isEqualTo("new@college.edu");
         assertThat(updatedOpen.getDepartment()).isEqualTo("IT");
         assertThat(updatedOpen.getCgpa()).isEqualByComparingTo("9.10");

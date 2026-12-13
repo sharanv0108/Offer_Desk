@@ -102,7 +102,7 @@ class StudentControllerTest {
 
         saveProfile("Alex Rivera", "Alex@College.edu", "8.20")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.studentName").value("Alex Rivera"))
+                .andExpect(jsonPath("$.studentName").value("ALEX RIVERA"))
                 .andExpect(jsonPath("$.studentEmail").value("alex@college.edu"));
 
         mockMvc.perform(get("/api/student/me").header(HttpHeaders.AUTHORIZATION, studentToken))
@@ -111,12 +111,12 @@ class StudentControllerTest {
 
         saveProfile("Alex R. Rivera", "alex@college.edu", "8.60")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.studentName").value("Alex R. Rivera"))
+                .andExpect(jsonPath("$.studentName").value("ALEX R. RIVERA"))
                 .andExpect(jsonPath("$.cgpa").value(8.6));
 
         mockMvc.perform(get("/api/student/profile").header(HttpHeaders.AUTHORIZATION, studentToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.studentName").value("Alex R. Rivera"));
+                .andExpect(jsonPath("$.studentName").value("ALEX R. RIVERA"));
         org.assertj.core.api.Assertions.assertThat(studentProfileRepository.count()).isEqualTo(1);
     }
 
@@ -160,7 +160,7 @@ class StudentControllerTest {
 
         saveProfileAs(studentToken, "Alex R. Rivera", "alex.rivera@college.edu", "S101", "REG-S101", "8.60")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.studentName").value("Alex R. Rivera"))
+                .andExpect(jsonPath("$.studentName").value("ALEX R. RIVERA"))
                 .andExpect(jsonPath("$.department").value("CSE"))
                 .andExpect(jsonPath("$.registerNumber").value("REG-S101"));
     }
@@ -176,7 +176,7 @@ class StudentControllerTest {
 
         apply(companyId)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.studentName").value("Alex Rivera"))
+                .andExpect(jsonPath("$.studentName").value("ALEX RIVERA"))
                 .andExpect(jsonPath("$.studentEmail").value("alex@college.edu"))
                 .andExpect(jsonPath("$.studentId").value("S101"))
                 .andExpect(jsonPath("$.registerNumber").value("REG-S101"));

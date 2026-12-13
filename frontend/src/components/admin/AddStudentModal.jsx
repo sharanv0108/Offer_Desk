@@ -46,7 +46,7 @@ export default function AddStudentModal({ onClose, onAdded }) {
   return (
     <ModalShell
       title="Add Student"
-      subtitle="Create login account"
+      subtitle="Create login account — student signs in with roll number (username) and register number (password)"
       busy={submitting}
       onClose={onClose}
     >

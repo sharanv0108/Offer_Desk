@@ -126,7 +126,7 @@ class DriveControllerTest {
 
         mockMvc.perform(get("/api/companies/" + companyId + "/finalized-applicants"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].studentName").value("Morgan Chen"))
+                .andExpect(jsonPath("$[0].studentName").value("MORGAN CHEN"))
                 .andExpect(jsonPath("$[0].registerNumber").value("REG-S300"))
                 .andExpect(jsonPath("$[0].department").value("CSE"))
                 .andExpect(jsonPath("$[0].studentEmail").doesNotExist())
