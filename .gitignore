@@ -1,36 +1,33 @@
-# Dependencies
-node_modules/
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/npm-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
 
-# Production build output
-dist/
-dist-ssr/
+# Backend
+backend/target/
+backend/src/main/resources/application.properties
+backend/logs/
 
-# Environment variables
-.env
-.env.local
-.env.*.local
-backend/offer_desk/src/main/resources/application.properties
-
-# Log files
+# Logs (any working directory)
+logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+*.log.gz
 
-# IDE-generated files
+# IDE and editor
 .vscode/
 .idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.iml
+*.swp
+*.swo
+*~
 
-# Operating system-generated files
+# Operating system
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Vite cache
-.vite/

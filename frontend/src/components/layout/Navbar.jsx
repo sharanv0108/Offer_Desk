@@ -23,7 +23,7 @@ export default function Navbar() {
 
     try {
       const operation = logout()
-      navigate('/')
+      navigate('/login', { replace: true, state: { cleared: true } })
 
       const result = await operation
 

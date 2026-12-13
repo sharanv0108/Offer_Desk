@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import Field from '../components/common/Field.jsx'
 import BrandLogo from '../components/layout/BrandLogo.jsx'
@@ -20,24 +20,48 @@ export default function Login() {
   } = useAuth()
 
   const location = useLocation()
+  const navigate = useNavigate()
   const redirectTo = location.state?.from || '/drives'
+  const cleared = Boolean(location.state?.cleared)
 
   const [tab, setTab] = useState('student')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [suppressAutofill, setSuppressAutofill] = useState(cleared)
+
+  const [clearedLocationKey, setClearedLocationKey] = useState(
+    cleared ? location.key : null,
+  )
 
   const submissionLock = useRef(false)
+
+  // Reset the form when a new logout navigation is received.
+  if (cleared && clearedLocationKey !== location.key) {
+    setClearedLocationKey(location.key)
+    setUsername('')
+    setPassword('')
+    setError('')
+    setSuppressAutofill(true)
+  }
+
+  // Remove the temporary logout flag from the navigation state.
+  useEffect(() => {
+    if (cleared) {
+      navigate('/login', { replace: true, state: {} })
+    }
+  }, [cleared, location.key, navigate])
 
   async function handleSubmit(event) {
     event.preventDefault()
 
     if (submissionLock.current) return
 
-    const form = new FormData(event.currentTarget)
-    const username = String(form.get('username') ?? '').trim()
-    const password = String(form.get('password') ?? '')
+    const nextUsername = username.trim()
+    const nextPassword = password
 
-    if (!username || !password.trim()) {
+    if (!nextUsername || !nextPassword.trim()) {
       setError('Username and password are required.')
       return
     }
@@ -49,8 +73,8 @@ export default function Login() {
     try {
       const result =
         tab === 'student'
-          ? await loginAsStudent(username, password)
-          : await loginAsOfficer(username, password)
+          ? await loginAsStudent(nextUsername, nextPassword)
+          : await loginAsOfficer(nextUsername, nextPassword)
 
       if (!result.ok) {
         setError(result.error)
@@ -74,6 +98,12 @@ export default function Login() {
       </p>
     )
   }
+
+  const usernameAutoComplete = suppressAutofill ? 'off' : 'username'
+
+  const passwordAutoComplete = suppressAutofill
+    ? 'new-password'
+    : 'current-password'
 
   return (
     <div className="login-page">
@@ -109,6 +139,8 @@ export default function Login() {
               disabled={submitting}
               onClick={() => {
                 setTab(item.id)
+                setUsername('')
+                setPassword('')
                 setError('')
               }}
             >
@@ -122,12 +154,15 @@ export default function Login() {
           onSubmit={handleSubmit}
           aria-busy={submitting}
           aria-labelledby="login-title"
+          autoComplete="off"
         >
           <Field label="Username">
             <input
               key={`username-${tab}`}
               name="username"
-              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              autoComplete={usernameAutoComplete}
               maxLength={150}
               disabled={submitting}
               required
@@ -140,7 +175,9 @@ export default function Login() {
               key={`password-${tab}`}
               name="password"
               type="password"
-              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete={passwordAutoComplete}
               maxLength={72}
               disabled={submitting}
               required

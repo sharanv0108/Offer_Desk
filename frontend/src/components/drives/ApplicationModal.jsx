@@ -7,6 +7,7 @@ import { ApiError } from '../../services/apiClient.js'
 import * as studentsApi from '../../services/studentsApi.js'
 import { hasDeadlinePassed } from '../../utils/date.js'
 import ModalShell from '../common/ModalShell.jsx'
+import ApplicationForm from './ApplicationForm.jsx'
 import DriveDetails from './DriveDetails.jsx'
 
 export default function ApplicationModal({ drive, onClose }) {
@@ -46,8 +47,8 @@ export default function ApplicationModal({ drive, onClose }) {
     }
   }, [])
 
-  async function handleApply() {
-    if (submitted.current) return
+  function openForm() {
+    setError('')
 
     if (drive.finalized || hasDeadlinePassed(drive.applicationDeadline)) {
       setError('Applications are closed for this drive.')
@@ -75,6 +76,22 @@ export default function ApplicationModal({ drive, onClose }) {
       return
     }
 
+    if (Number(profile.cgpa) < Number(drive.minimumCgpa)) {
+      setError(
+        `Your CGPA must be at least ${Number(drive.minimumCgpa).toFixed(2)} for this drive.`,
+      )
+      return
+    }
+
+    submitted.current = false
+    setStep('form')
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+
+    if (submitted.current) return
+
     submitted.current = true
     setError('')
     setSubmitting(true)
@@ -96,16 +113,23 @@ export default function ApplicationModal({ drive, onClose }) {
   }
 
   const canApply = profileStatus === 'ready'
+  const formDepartments = filterDepartments(drive.eligibleDepartments)
 
   return (
     <ModalShell
-      title={step === 'details' ? drive.role : 'Application Submitted'}
+      title={
+        step === 'details'
+          ? drive.role
+          : step === 'form'
+            ? 'Application Form'
+            : 'Application Submitted'
+      }
       subtitle={
         step === 'details'
           ? drive.companyName
           : `${drive.companyName} · ${drive.role}`
       }
-      wide={step === 'details'}
+      wide={step === 'details' || step === 'form'}
       focusKey={step}
       busy={submitting}
       onClose={onClose}
@@ -114,7 +138,7 @@ export default function ApplicationModal({ drive, onClose }) {
         <>
           <DriveDetails
             drive={drive}
-            onApply={canApply ? handleApply : undefined}
+            onApply={canApply ? openForm : undefined}
           />
 
           {profileStatus === 'loading' && (
@@ -130,22 +154,32 @@ export default function ApplicationModal({ drive, onClose }) {
             </p>
           )}
 
-          {profile && (
-            <p className="muted">
-              Applying as {profile.studentName} ({profile.studentId}
-              {profile.registerNumber
-                ? ` · Reg ${profile.registerNumber}`
-                : ''}
-              ), {profile.department}.
-            </p>
-          )}
-
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
         </>
+      )}
+
+      {step === 'form' && profile && (
+        <ApplicationForm
+          key={profile.studentId}
+          draft={profile}
+          departments={
+            formDepartments.includes(profile.department)
+              ? formDepartments
+              : [...formDepartments, profile.department]
+          }
+          minimumCgpa={drive.minimumCgpa}
+          error={error}
+          submitting={submitting}
+          onBack={() => {
+            setError('')
+            setStep('details')
+          }}
+          onSubmit={handleSubmit}
+        />
       )}
 
       {step === 'success' && (

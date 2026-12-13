@@ -192,13 +192,6 @@ export default function StudentDetails() {
           </Field>
         </div>
 
-        {(rollLocked || registerLocked) && (
-          <p className="muted">
-            Roll and register numbers are locked once set. Contact the
-            placement office to correct them.
-          </p>
-        )}
-
         <div className="form-row">
           <Field label="Department">
             <DepartmentSelect

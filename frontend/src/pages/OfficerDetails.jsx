@@ -161,7 +161,7 @@ export default function OfficerDetails() {
                   </td>
                   <td className="student-table-name">
                     {row.studentName || (
-                      <span className="student-table-muted">Pending</span>
+                      <span className="student-table-muted">—</span>
                     )}
                   </td>
                   <td className="student-table-email">
