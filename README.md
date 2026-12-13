@@ -14,7 +14,8 @@ placement-officer flows).
 - Protected admin profile endpoint and refresh-token logout
 - Development admin account created automatically when the database is empty
 - Public company-drive listing and details
-- Public student applications with department, CGPA, and duplicate checks
+- Student login and profile management
+- Authenticated student applications with department, CGPA, and duplicate checks
 - Admin-only applicant review and removal before finalization
 - Public finalized applicant names and departments after officer approval
 - Integration tests for login, refresh rotation, eligibility, applicant curation, and publication
@@ -53,11 +54,13 @@ Offer Desk/
 ├── backend/
 │   └── offer_desk/
 │       ├── src/main/java/com/offerdesk/offer_desk/
-│       │   ├── admin/          # Admin entity, role, repository, account service
-│       │   ├── auth/           # Login/refresh API, JWT security, refresh-token storage
-│       │   ├── common/         # API errors and global exception handling
-│       │   ├── config/         # Security configuration and development admin seed
-│       │   ├── drive/          # Company drive and student application APIs/services
+│       │   ├── admin/          # Admin domain, repository, services, admin API, seed
+│       │   ├── applications/   # Student application domain, repository, API DTOs, service
+│       │   ├── auth/           # Login/me API, JWT and refresh-token domain/repository/services
+│       │   ├── common/         # Global API exception handling
+│       │   ├── drives/         # Public drive API, drive domain/repository/DTOs/services
+│       │   ├── security/       # Security configuration, JWT filter and exception handling
+│       │   ├── students/       # Student accounts, profiles, APIs and services
 │       │   └── OfferDeskApplication.java
 │       ├── src/main/resources/application.properties
 │       ├── src/test/           # Integration and JWT tests, H2 test profile
@@ -154,9 +157,9 @@ The API starts at `http://localhost:8080`.
 |---|---|---|
 | `DB_USERNAME` | `root` | MySQL user |
 | `DB_PASSWORD` | none (required) | MySQL password |
-| `JWT_SECRET` | development secret | JWT signing secret; must be at least 32 characters |
-| `JWT_EXPIRATION_MINUTES` | `60` | Access-token lifetime |
-| `REFRESH_TOKEN_DAYS` | `7` | Refresh-token lifetime |
+| `JWT_SECRET` | development secret | Base64-encoded JWT signing secret; must decode to at least 32 bytes |
+| `JWT_EXPIRATION_MS` | `3600000` | Access-token lifetime in milliseconds |
+| `REFRESH_TOKEN_EXPIRATION_MS` | `604800000` | Refresh-token lifetime in milliseconds |
 | `ADMIN_SEED_ENABLED` | `true` | Create the default admin when the table is empty |
 | `ADMIN_USERNAME` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `Admin@12345` | Seeded admin password |
@@ -173,9 +176,9 @@ The API starts at `http://localhost:8080`.
    tokens at logout.
 2. **Publish a drive:** Admin creates a company drive with company and role details, location,
    compensation, deadline, minimum CGPA, eligible departments, and additional criteria.
-3. **Student discovery/application:** Public users browse drives and details, then submit name,
-   college email, student ID, department, and CGPA. The API validates deadline and structured
-   eligibility and prevents a student from applying twice to the same drive.
+3. **Student discovery/application:** Students browse drives and details, maintain a profile with
+   college email, register number, department, and CGPA, then apply using that saved profile. The
+   API validates deadline and structured eligibility and prevents duplicate applications.
 4. **Applicant curation:** Admin retrieves all applicant records by company-drive ID and can remove
    ineligible/unselected applicants while the list is still open.
 5. **Finalize and publish:** Admin finalizes a drive's remaining applicants. Finalization closes
@@ -186,8 +189,10 @@ The API starts at `http://localhost:8080`.
 ### Backend entities
 
 - `AdminUser`: exactly ID, username, BCrypt password, and role.
-- `RefreshToken`: SHA-256 hash, expiry, and revocation state tied to an admin; refresh tokens are
-  returned in the JSON auth response and sent in the JSON refresh/logout request body.
+- `StudentUser`: student login username and BCrypt password hash.
+- `StudentProfile`: one profile per student, with unique email and register number.
+- `RefreshToken`: random UUID token and expiry tied to either an admin or a student; the row is
+  deleted when the token is used or on logout.
 - `CompanyDrive`: company/role information, eligibility data, application deadline, and finalization
   state.
 - `DriveApplication`: one student's application to one drive; unique per drive/email, with a service
@@ -197,14 +202,17 @@ The API starts at `http://localhost:8080`.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| `POST` | `/api/auth/login` | Public | Verify placement officer credentials; return access and refresh tokens |
+| `POST` | `/api/auth/login` | Public | Verify admin or student credentials; return access and refresh tokens |
 | `POST` | `/api/auth/refresh` | Public | Rotate the submitted refresh token |
 | `POST` | `/api/auth/logout` | Public | Revoke the submitted refresh token |
 | `GET` | `/api/auth/me` | Admin | Return current admin profile |
 | `GET` | `/api/companies` | Public | List current company drives |
 | `GET` | `/api/companies/{companyId}` | Public | Read company and eligibility details |
-| `POST` | `/api/companies/{companyId}/applications` | Public | Submit a student's application |
 | `GET` | `/api/companies/{companyId}/finalized-applicants` | Public, finalized drives only | Read approved public results |
+| `GET` | `/api/student/me` | Student | Read the current student account |
+| `GET` | `/api/student/profile` | Student | Read the saved profile |
+| `PUT` | `/api/student/profile` | Student | Create or update the saved profile |
+| `POST` | `/api/student/companies/{companyId}/apply` | Student | Apply using the saved profile |
 | `GET` | `/api/admin/companies` | Admin | List drives and applicant counts |
 | `POST` | `/api/admin/companies` | Admin | Create a company drive |
 | `GET` | `/api/admin/companies/{companyId}/applications` | Admin | Read full applicant records for one drive |
@@ -245,7 +253,7 @@ Successful response (`200 OK`):
 }
 ```
 
-The refresh token is opaque and stored only as a SHA-256 hash in the database. Refresh requests
+The refresh token is an opaque UUID stored in the shared refresh-token table. Refresh requests
 rotate the token, so a previously used refresh token cannot be reused. No cookies or server-side
 HTTP sessions are used.
 
@@ -266,7 +274,7 @@ Content-Type: application/json
 ```
 
 Returns a new access token and refresh token. Logout uses `POST /api/auth/logout` with the refresh
-token in the JSON body and revokes that token. The current access JWT remains valid until expiry;
+token in the JSON body and deletes that token. The current access JWT remains valid until expiry;
 it is not stored server-side.
 
 ### Error Responses
@@ -351,13 +359,20 @@ tokens, and transparently refreshes the access token on a `401`. All admin scree
 
 - Passwords are stored as BCrypt hashes and are never returned by the API.
 - Login failures use the same response for unknown usernames and wrong passwords.
-- Admin routes require a valid bearer JWT; company browsing, application submission, and finalized
-  public results are intentionally public.
-- Refresh tokens are rotated on use and revoked on logout; only hashes are stored server-side.
+- Admin routes require `ROLE_ADMIN`; student routes require `ROLE_STUDENT`. Company browsing and
+  finalized public results are intentionally public; submitting an application requires a student
+  account and saved profile.
+- Refresh tokens are rotated on use and revoked on logout.
 - CORS is restricted to explicitly configured origins and does not allow credentials.
 - Security is stateless; no cookie or server-side session authentication is used.
 - Schema creation currently uses JPA `ddl-auto=update`; move to versioned migrations (Flyway or
   Liquibase) before the schema is shared across environments.
+
+For an existing database, run `backend/offer_desk/sql/student_auth_migration.sql` once before
+starting the updated backend. It adds `student_users` and extends the existing
+`admin_refresh_token` table without replacing existing admin token rows. JPA creates
+`student_profiles` on startup. Add student accounts with unique usernames and individually
+generated BCrypt password hashes; the reference demo seed is intentionally not installed.
 
 ## Frontend scope
 

@@ -1,84 +1,58 @@
 package com.offerdesk.offer_desk.security;
 
-import com.offerdesk.offer_desk.admin.AdminUser;
-import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import javax.crypto.SecretKey;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
+// Creates and reads JWTs. The token only carries the username; the role is loaded from the DB.
 @Service
-@Slf4j
 public class JwtService {
 
-    private static final int MINIMUM_SECRET_LENGTH = 32;
-
-    private final SecretKey signingKey;
-    private final long expirationMinutes;
-    private final String issuer;
+    private final SecretKey key;
+    private final long expirationMs;
 
     public JwtService(
             @Value("${app.jwt.secret}") String secret,
-            @Value("${app.jwt.expiration-minutes:60}") long expirationMinutes,
-            @Value("${app.jwt.issuer:offer-desk}") String issuer) {
-
-        if (secret == null
-                || secret.getBytes(StandardCharsets.UTF_8).length < MINIMUM_SECRET_LENGTH) {
-            throw new IllegalStateException(
-                    "app.jwt.secret must be at least " + MINIMUM_SECRET_LENGTH + " characters long");
-        }
-
-        this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        this.expirationMinutes = expirationMinutes;
-        this.issuer = issuer;
-
-        if (secret.contains("dev-only")) {
-            log.warn(
-                    "Using the development JWT secret. Set JWT_SECRET to a strong random value"
-                            + " before deploying.");
-        }
+            @Value("${app.jwt.expiration-ms:3600000}") long expirationMs) {
+        // Fails at startup if the secret is not Base64 or is shorter than 32 bytes
+        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        this.expirationMs = expirationMs;
     }
 
-    public String generateToken(AdminUser admin) {
-        Instant now = Instant.now();
+    public String generateToken(String username) {
+        Date now = new Date();
         return Jwts.builder()
-                .issuer(issuer)
-                .subject(admin.getUsername())
-                .claim("role", admin.getRole().name())
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(expirationMinutes, ChronoUnit.MINUTES)))
-                .signWith(signingKey, Jwts.SIG.HS256)
+                .subject(username)
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + expirationMs))
+                .signWith(key)
                 .compact();
     }
 
+    // Throws JwtException if the token is expired, tampered with or malformed
     public String extractUsername(String token) {
-        return parseClaims(token).getSubject();
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getSubject();
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        Claims claims = parseClaims(token);
-        return claims.getSubject().equalsIgnoreCase(userDetails.getUsername())
-                && claims.getExpiration().after(new Date());
+    public boolean isTokenValid(String token, String username) {
+        try {
+            return username.equals(extractUsername(token));
+        } catch (JwtException | IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     public long getExpirationSeconds() {
-        return Duration.ofMinutes(expirationMinutes).toSeconds();
-    }
-
-    private Claims parseClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(signingKey)
-                .requireIssuer(issuer)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        return expirationMs / 1000;
     }
 }

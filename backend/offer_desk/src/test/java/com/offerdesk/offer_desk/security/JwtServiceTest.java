@@ -3,124 +3,94 @@ package com.offerdesk.offer_desk.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.offerdesk.offer_desk.admin.AdminRole;
-import com.offerdesk.offer_desk.admin.AdminUser;
-import com.offerdesk.offer_desk.security.AdminUserDetails;
-import com.offerdesk.offer_desk.security.JwtService;
 import com.offerdesk.offer_desk.support.TestData;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import org.junit.jupiter.api.Test;
 
 class JwtServiceTest {
 
-    private static final String SECRET = "unit-test-offer-desk-jwt-secret-at-least-32-characters";
+    // Base64 secrets, each decoding to at least 32 bytes
+    private static final String SECRET =
+            "dW5pdC10ZXN0LW9mZmVyLWRlc2stand0LXNlY3JldC1hdC1sZWFzdC0zMi1jaGFyYWN0ZXJz";
     private static final String OTHER_SECRET =
-            "other-unit-test-offer-desk-jwt-secret-at-least-32-characters";
-    private static final String ISSUER = "offer-desk";
+            "b3RoZXItdW5pdC10ZXN0LW9mZmVyLWRlc2stand0LXNlY3JldC1hdC1sZWFzdC0zMi1jaGFyYWN0ZXJz";
 
     @Test
-    void generatedTokenCanBeValidatedForTheSameAdmin() {
-        AdminUser admin = admin();
-        JwtService jwtService = new JwtService(SECRET, 60, ISSUER);
+    void generatedTokenCanBeValidatedForTheSameUser() {
+        JwtService jwtService = new JwtService(SECRET, 3_600_000);
 
-        String token = jwtService.generateToken(admin);
+        String token = jwtService.generateToken(TestData.USERNAME);
 
-        assertThat(jwtService.extractUsername(token)).isEqualTo(admin.getUsername());
-        assertThat(jwtService.isTokenValid(token, new AdminUserDetails(admin))).isTrue();
+        assertThat(jwtService.extractUsername(token)).isEqualTo(TestData.USERNAME);
+        assertThat(jwtService.isTokenValid(token, TestData.USERNAME)).isTrue();
     }
 
     @Test
-    void tokenContainsExpectedClaims() {
-        AdminUser admin = admin();
-        JwtService jwtService = new JwtService(SECRET, 60, ISSUER);
+    void tokenOnlyCarriesSubjectAndTimestamps() {
+        JwtService jwtService = new JwtService(SECRET, 3_600_000);
 
-        String token = jwtService.generateToken(admin);
-        Claims claims = parse(token);
+        Claims claims = parse(jwtService.generateToken(TestData.USERNAME));
 
-        assertThat(claims.getSubject()).isEqualTo(admin.getUsername());
-        assertThat(claims.get("role", String.class)).isEqualTo("ADMIN");
-        assertThat(claims.get("name")).isNull();
-        assertThat(claims.getIssuer()).isEqualTo(ISSUER);
+        assertThat(claims.getSubject()).isEqualTo(TestData.USERNAME);
+        assertThat(claims.get("role")).isNull();
         assertThat(claims.getIssuedAt()).isNotNull();
         assertThat(claims.getExpiration()).isAfter(new Date());
     }
 
     @Test
     void tokenSignedWithAnotherSecretIsRejected() {
-        AdminUser admin = admin();
-        JwtService signer = new JwtService(OTHER_SECRET, 60, ISSUER);
-        JwtService verifier = new JwtService(SECRET, 60, ISSUER);
+        JwtService signer = new JwtService(OTHER_SECRET, 3_600_000);
+        JwtService verifier = new JwtService(SECRET, 3_600_000);
 
-        String token = signer.generateToken(admin);
-
-        assertThatThrownBy(() -> verifier.extractUsername(token)).isInstanceOf(JwtException.class);
-    }
-
-    @Test
-    void tokenFromAnotherIssuerIsRejected() {
-        AdminUser admin = admin();
-        JwtService signer = new JwtService(SECRET, 60, "another-issuer");
-        JwtService verifier = new JwtService(SECRET, 60, ISSUER);
-
-        String token = signer.generateToken(admin);
+        String token = signer.generateToken(TestData.USERNAME);
 
         assertThatThrownBy(() -> verifier.extractUsername(token)).isInstanceOf(JwtException.class);
+        assertThat(verifier.isTokenValid(token, TestData.USERNAME)).isFalse();
     }
 
     @Test
     void expiredTokenIsRejected() {
-        AdminUser admin = admin();
-        JwtService jwtService = new JwtService(SECRET, -1, ISSUER);
+        JwtService jwtService = new JwtService(SECRET, -1_000);
 
-        String token = jwtService.generateToken(admin);
+        String token = jwtService.generateToken(TestData.USERNAME);
 
         assertThatThrownBy(() -> jwtService.extractUsername(token))
                 .isInstanceOf(ExpiredJwtException.class);
+        assertThat(jwtService.isTokenValid(token, TestData.USERNAME)).isFalse();
     }
 
     @Test
     void tokenIsNotValidForAnotherUser() {
-        AdminUser admin = admin();
-        AdminUser other =
-                TestData.admin().id(2L).username("other.admin").build();
-        JwtService jwtService = new JwtService(SECRET, 60, ISSUER);
+        JwtService jwtService = new JwtService(SECRET, 3_600_000);
 
-        String token = jwtService.generateToken(admin);
+        String token = jwtService.generateToken(TestData.USERNAME);
 
-        assertThat(jwtService.isTokenValid(token, new AdminUserDetails(other))).isFalse();
+        assertThat(jwtService.isTokenValid(token, "other.admin")).isFalse();
     }
 
     @Test
-    void expirationSecondsReflectConfiguredMinutes() {
-        assertThat(new JwtService(SECRET, 30, ISSUER).getExpirationSeconds()).isEqualTo(1800);
+    void expirationSecondsReflectConfiguredMilliseconds() {
+        assertThat(new JwtService(SECRET, 1_800_000).getExpirationSeconds()).isEqualTo(1800);
     }
 
     @Test
     void shortSecretIsRejectedAtStartup() {
-        assertThatThrownBy(() -> new JwtService("too-short", 60, ISSUER))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("at least 32 characters");
+        // "dG9vLXNob3J0" is Base64 for "too-short" (9 bytes)
+        assertThatThrownBy(() -> new JwtService("dG9vLXNob3J0", 3_600_000))
+                .isInstanceOf(RuntimeException.class);
     }
 
     private Claims parse(String token) {
         return Jwts.parser()
-                .verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .verifyWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET)))
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-    }
-
-    private AdminUser admin() {
-        return TestData.admin()
-                .id(1L)
-                .username(TestData.USERNAME)
-                .password("not-used")
-                .build();
     }
 }
